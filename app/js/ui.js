@@ -1,7 +1,7 @@
 /* Simple Infussion · Interfaz
    Solo recoge datos y pinta lo que devuelven el motor (motor.js, hiponatremia.js) y la biblioteca (datos/biblioteca.json). */
 
-import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPresentacion } from './motor.js';
+import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPresentacion, fmtSig, unidadesCantidad, dosisPerfusion, convertir } from './motor.js';
 import { evaluarNa, RIESGOS, UNIDADES_ION, textoPreparacion } from './hiponatremia.js';
 import { validarBiblioteca } from './validar-biblioteca.js';
 import { VERSION_APP } from './version.js';
@@ -24,11 +24,13 @@ function list() {
   $('list').innerHTML = r.length
     ? r.map(x => `<button class="drug" role="listitem" data-id="${esc(x.id)}" aria-pressed="${x.id === S.drug}"><span>${esc(x.nombre)}<small>${esc(x.unidadDosis)}</small></span>${x.altoRiesgo ? '<span class="risk">Alto riesgo</span>' : ''}</button>`).join('')
     : '<p class="none">Ningún fármaco coincide con la búsqueda.</p>';
+  $('qpa').setAttribute('aria-pressed', S.drug === 'qpa');
 }
 
 /* ---------- Calculadora de perfusión ---------- */
 
 function calc() {
+  if (S.drug === 'qpa') { modQpa(); return; }
   const x = get();
   if (!x) { $('calc').innerHTML = '<p class="empty">Elige un fármaco para empezar.</p>'; return; }
   if (x.modulo === 'hiponatremia') { modNa(); return; }
@@ -107,6 +109,108 @@ function result() {
     tiers = `<div class="tiers" style="grid-template-columns:repeat(${tr.length},minmax(0,1fr))" aria-label="Efecto según la dosis">${tr.map((t, i) => `<div class="${i === on ? 'on' : ''}"><b>${esc(t.nombre)}</b>${esc(t.rango)} ${esc(u)}</div>`).join('')}</div>`;
   }
   $('out').innerHTML = box + tiers + how;
+}
+
+/* ---------- «¿Qué está pasando aquí?»: dosis de una perfusión ya puesta ---------- */
+
+const qpaInit = (f = '') => ({ f, cant: '', u: '', vol: '', mlh: '' });
+S.qpa = qpaInit();
+const qx = () => D.find(x => x.id === S.qpa.f && !x.modulo);
+
+function modQpa() {
+  const Q = S.qpa, x = qx();
+  const U = x ? unidadesCantidad(x) : [];
+  if (x && !U.some(u => u.id === Q.u)) Q.u = U[0].id;
+  const porKg = x?.unidadDosis.includes('/kg');
+  $('calc').innerHTML = `
+  <div class="bar"><button type="button" id="back">← Volver a la lista</button><button type="button" id="clear">Limpiar datos</button></div>
+  <div class="head"><h2>¿QUÉ ESTÁ PASANDO AQUÍ?</h2></div>
+  <p class="fx">Para una perfusión que ya está puesta: con lo que lleva la mezcla y el ritmo de la bomba, calcula la dosis que recibe el paciente.</p>
+  <div class="step"><label for="qf">Fármaco</label><select id="qf"><option value="">Elige el fármaco</option>${D.filter(d => !d.modulo).map(d => `<option value="${esc(d.id)}"${d.id === Q.f ? ' selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></div>
+  ${x ? `
+  <div class="step">
+    <div><label for="qc">Cantidad de fármaco en la mezcla</label><div class="unit"><input id="qc" inputmode="decimal" autocomplete="off" value="${esc(Q.cant)}"><select id="qu" aria-label="Unidad de la cantidad">${U.map(u => `<option value="${u.id}"${u.id === Q.u ? ' selected' : ''}>${esc(u.etiqueta)}</option>`).join('')}</select></div><div class="msg" id="qcm"></div></div>
+  </div>
+  <div class="step pair">
+    <div><label for="qv">Volumen total de la mezcla</label><div class="unit"><input id="qv" inputmode="decimal" autocomplete="off" value="${esc(Q.vol)}"><b>ml</b></div><div class="msg" id="qvm"></div></div>
+    <div><label for="qr">Ritmo de la bomba</label><div class="unit"><input id="qr" inputmode="decimal" autocomplete="off" value="${esc(Q.mlh)}"><b>ml/h</b></div><div class="msg" id="qrm"></div></div>
+  </div>
+  <div class="step pair">
+    <div><label for="w">Peso del paciente${porKg ? '' : ' (opcional)'}</label><div class="unit"><input id="w" inputmode="decimal" autocomplete="off" value="${esc(S.w)}"><b>kg</b></div><div class="msg" id="wm"></div></div>
+    <div></div>
+  </div>
+  ${x.avisos.length ? `<ul class="notes">${x.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+  <div id="qout"></div>` : '<p class="empty">Elige el fármaco de la perfusión.</p>'}`;
+  if (x) qpaOut();
+}
+
+function qpaOut() {
+  const Q = S.qpa, x = qx(), u = x.unidadDosis;
+  const r = dosisPerfusion(x, { cantidad: Q.cant, unidad: Q.u, volumen: Q.vol, mlh: Q.mlh, peso: S.w });
+  const uc = unidadesCantidad(x).find(v => v.id === Q.u), porKg = r.unidad.porKg;
+  const msg = (id, t, c = '') => { $(id).textContent = t; $(id).className = 'msg' + c; };
+  msg('qcm', r.campos.cantidad === 'invalido' ? 'Introduce una cantidad válida.' : '', ' s');
+  msg('qrm', r.campos.mlh === 'invalido' ? 'Introduce un ritmo válido.' : '', ' s');
+  const pe = r.peso.estado;
+  msg('wm', pe === 'invalido' ? 'Introduce un peso válido.' : pe === 'raro' ? 'Peso fuera de lo habitual: compruébalo.' : pe === 'vacio' ? (porKg ? `Necesario para la dosis en ${u}.` : 'Solo para la dosis por kg.') : '', pe === 'invalido' ? ' s' : pe === 'raro' ? ' w' : '');
+  if (r.campos.volumen === 'invalido') msg('qvm', 'Introduce un volumen válido.', ' s');
+  else if (r.excedeVolumen) msg('qvm', `${f(r.volumenFarmaco_ml, 2)} ml de fármaco no caben en ${Q.vol} ml: revisa la cantidad y el volumen.`, ' s');
+  else if (r.volumenFarmaco_ml) msg('qvm', `Lleva ${f(r.volumenFarmaco_ml, 2)} ml de fármaco. Si no se sacaron del suero, súmalos al volumen.`);
+  else msg('qvm', 'Suero más fármaco, tal como está en la bomba.');
+
+  if (r.estado === 'incompleto') {
+    $('qout').innerHTML = `<div class="res"><div class="k">Dosis que recibe el paciente</div><div class="big">— <span>${esc(porKg ? u : u)}</span></div><p>Completa la cantidad, el volumen, el ritmo${porKg ? ' y el peso' : ''}.</p></div>`;
+    return;
+  }
+  const A = r.absoluta, R = r.relativa, ua = A.unidad, ur = R?.unidad ?? (ua === 'mg' ? 'mcg' : ua);
+  const st = { limite: 's', fuera: 'w', ok: 'ok' }[r.rango] || 'ok';
+  const min = x.rangoHabitual.min, max = x.rangoHabitual.max, duro = x.limiteDuro.max;
+  const cMost = r.c * (convertir(r.unidad.base, ua) || 1);
+  const cant = `${Q.cant} ${uc.etiqueta}`;
+  const kg = r.peso.kg;
+  const big = isFinite(r.dosis)
+    ? `<div class="big">${fmtSig(r.dosis)}<span>${esc(u)}</span></div>`
+    : `<div class="big">${fmtSig(A.h)}<span>${esc(ua)}/h</span></div>`;
+  const aviso = r.rango === 'limite' ? `Por encima del límite de seguridad (${f(duro)} ${esc(u)}). Comprueba la mezcla, el ritmo y la prescripción.`
+    : r.rango === 'fuera' ? `Fuera del rango habitual (${f(min)}–${f(max)} ${esc(u)}).`
+    : !isFinite(r.dosis) ? `Añade el peso para ver la dosis en ${esc(u)} y compararla con el rango habitual.` : '';
+  const box = `<div class="res ${st}"><div class="k">Dosis que recibe el paciente${r.rango === 'limite' ? ' · por encima del límite de seguridad' : r.rango === 'fuera' ? ' · fuera del rango habitual' : ''}</div>${big}
+    <p>${f(num(Q.mlh), 3)} ml/h · ${esc(cant)} en ${f(num(Q.vol), 2)} ml (${fmtSig(cMost)} ${esc(ua)}/ml)${isFinite(kg) ? ` · ${f(kg, 1)} kg` : ''}</p>${aviso ? `<p>${aviso}</p>` : ''}</div>`;
+
+  const marca = un => un === u ? ' class="on"' : '';
+  const celda = (val, un) => `<div${marca(un)}><span>${esc(un)}</span><b>${isFinite(val) ? fmtSig(val) : '—'}</b></div>`;
+  const tabla = `<div class="qtab" aria-label="Dosis en otras unidades">
+    <h3>Absoluta</h3>${celda(A.h, ua + '/h')}${celda(A.min, ua + '/min')}
+    <h3>Relativa al peso${isFinite(kg) ? ` (${f(kg, 1)} kg)` : ''}</h3>${R ? celda(R.h, ur + '/kg/h') + celda(R.min, ur + '/kg/min') : `<p class="qsin">Añade el peso para verla.</p>`}
+  </div>`;
+
+  let tiers = '';
+  const tr = x.efecto?.tramos;
+  if (tr) tiers = `<div class="tiers" style="grid-template-columns:repeat(${tr.length},minmax(0,1fr))" aria-label="Efecto según la dosis">${tr.map((t, i) => `<div class="${i === r.tramo ? 'on' : ''}"><b>${esc(t.nombre)}</b>${esc(t.rango)} ${esc(u)}</div>`).join('')}</div>`;
+
+  const how = `<div class="how"><h3>Cómo se ha calculado</h3><ol>
+    <li>Concentración: ${esc(cant)}${uc.ml ? ` (${fmtSig(num(Q.cant) * uc.aBase * (convertir(r.unidad.base, ua) || 1))} ${esc(ua)})` : ''} ÷ ${f(num(Q.vol), 2)} ml = <code>${fmtSig(cMost)} ${esc(ua)}/ml</code></li>
+    <li>Por hora: ${f(num(Q.mlh), 3)} ml/h × ${fmtSig(cMost)} ${esc(ua)}/ml = <code>${fmtSig(A.h)} ${esc(ua)}/h</code>; ÷ 60 = <code>${fmtSig(A.min)} ${esc(ua)}/min</code></li>
+    ${R ? `<li>Por kg: ${fmtSig(A.h)} ${esc(ua)}/h${ua !== ur ? ` × ${f(convertir(ua, ur))}` : ''} ÷ ${f(kg, 1)} kg = <code>${fmtSig(R.h)} ${esc(ur)}/kg/h</code>; ÷ 60 = <code>${fmtSig(R.min)} ${esc(ur)}/kg/min</code></li>` : ''}
+  </ol></div>`;
+  $('qout').innerHTML = box + tiers + tabla + how;
+}
+
+function qpaEvento(e) {
+  if (e.type === 'click') {
+    if (e.target.id === 'back') { view('pick'); buscar(false); }
+    if (e.target.id === 'clear') { S.qpa = qpaInit(S.qpa.f); S.w = ''; modQpa(); }
+    return;
+  }
+  const t = e.target.id, Q = S.qpa;
+  if (t === 'qf') { S.qpa = qpaInit(e.target.value); modQpa(); return; }
+  if (t === 'qu') Q.u = e.target.value;
+  else if (t === 'qc') Q.cant = e.target.value;
+  else if (t === 'qv') Q.vol = e.target.value;
+  else if (t === 'qr') Q.mlh = e.target.value;
+  else if (t === 'w') S.w = e.target.value;
+  else return;
+  qpaOut();
 }
 
 /* ---------- Módulo hiponatremia (textos; los números vienen de hiponatremia.js) ---------- */
@@ -248,7 +352,9 @@ function enlazar() {
     const i = $('nNa') && !$('nNa').value ? $('nNa') : $('w') && !$('w').value ? $('w') : $('val');
     if (i) i.focus({ preventScroll: true });
   });
+  $('qpa').addEventListener('click', () => { S.drug = 'qpa'; list(); calc(); view('calc'); });
   $('calc').addEventListener('click', e => {
+    if (S.drug === 'qpa') return qpaEvento(e);
     const mod = get().modulo;
     const m = e.target.closest('[data-k]');
     if (m && mod) { naRead(); S.na[m.dataset.k] = m.dataset.v; modNa(); return; }
@@ -261,6 +367,7 @@ function enlazar() {
     if (id === 'back') { view('pick'); buscar(false); }
   });
   $('calc').addEventListener('change', e => {
+    if (S.drug === 'qpa') { if (e.target.id === 'qf' || e.target.id === 'qu') qpaEvento(e); return; }
     if (get().modulo) { naRead(); if (e.target.id === 'uNa') { modNa(); $('uNa').focus(); } else naOut(); return; }
     if (e.target.id === 'pres') { S.pres = +e.target.value; result(); }
     if (e.target.id === 'mode') {
@@ -270,6 +377,7 @@ function enlazar() {
     }
   });
   $('calc').addEventListener('input', e => {
+    if (S.drug === 'qpa') { if (e.target.tagName === 'INPUT') qpaEvento(e); return; }
     if (get().modulo) { naRead(); naOut(); return; }
     if (e.target.id === 'w') S.w = e.target.value;
     else if (e.target.id === 'val') { if (S.mode === 'ritmo') S.rate = e.target.value; else S.dose = e.target.value; }

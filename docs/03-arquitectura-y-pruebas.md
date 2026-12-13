@@ -1,6 +1,6 @@
 # Simple Infussion · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
 
-Versión 0.10 · 13/12/2026
+Versión 0.12 · 13/12/2026
 
 ## Estructura
 
@@ -30,7 +30,7 @@ Para cambiar un fármaco basta con editar `biblioteca.json`; no hace falta tocar
 
 ## Pruebas automáticas
 
-189 casos en 16 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.10).
+208 casos en 17 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.12).
 
 - Lectura de números y formato, unidades y peso.
 - Dosis → ml/h en los 11 fármacos de ejemplo, límites blandos y duros, entradas erróneas.
@@ -40,6 +40,7 @@ Para cambiar un fármaco basta con editar `biblioteca.json`; no hace falta tocar
 - Biblioteca: la actual es correcta y el validador detecta 15 tipos de error provocados a propósito.
 - Hiponatremia: clasificación, bolo, objetivos, límites, sobrecorrección, Furst y seguimiento.
 - Unidades del laboratorio (mmol/L y mEq/L) y preparación del SSH 3 % (receta, número de sueros y texto exacto).
+- «¿Qué está pasando aquí?»: dosis de una mezcla cualquiera a partir del ritmo (dopamina en mg y en ampollas, sin peso, límite, fuera de rango, noradrenalina, amiodarona, insulina), cifras significativas y coincidencia con el cálculo inverso en todas las diluciones de la biblioteca.
 - Sin conexión: manifiesto e iconos, versión de `sw.js` igual a `js/version.js`, todos los archivos de la caché existen, todo módulo importado y todo archivo enlazado está en la caché, y la página no carga nada de fuera.
 
 **Regla de trabajo:** antes de publicar una versión, abrir `pruebas/index.html` y comprobar que pasan todas. Cada función nueva llega con sus casos.

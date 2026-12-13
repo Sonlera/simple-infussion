@@ -1,7 +1,7 @@
 /* Simple Infussion · Pruebas automáticas del motor de cálculo.
    Los valores esperados están calculados a mano. Si cambia la biblioteca, revisar los casos que dependen de ella. */
 
-import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, tramoActivo, instruccion } from '../js/motor.js';
+import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, tramoActivo, instruccion, fmtSig, unidadesCantidad, dosisPerfusion } from '../js/motor.js';
 import { evaluarNa, aMmolL, recetaHipertonico, envasesBolo, textoPreparacion } from '../js/hiponatremia.js';
 import { validarBiblioteca } from '../js/validar-biblioteca.js';
 import { VERSION_APP } from '../js/version.js';
@@ -325,6 +325,71 @@ export function definir(LIB, PWA) {
     });
     prueba('Todas las opciones de la biblioteca dan un 3 % (± 0,02)', () => {
       for (const o of H.opciones.filter(o => !o.preparado)) cerca(recetaHipertonico(o, H).resultante_pct, 3, `${o.nombre}: `, 0.02);
+    });
+  });
+
+  grupo('¿Qué está pasando aquí? (dosis de una perfusión ya puesta)', () => {
+    const dp = (id, cantidad, unidad, volumen, mlh, peso = '') => dosisPerfusion(F(id), { cantidad, unidad, volumen, mlh, peso });
+    prueba('Cifras significativas: 16 · 0,267 · 0,0056 · 229 · 3,81 · 0', () => {
+      igual(fmtSig(16), '16'); igual(fmtSig(0.266667), '0,267'); igual(fmtSig(0.0056), '0,0056');
+      igual(fmtSig(228.5714), '229'); igual(fmtSig(3.809524), '3,81'); igual(fmtSig(0), '0');
+    });
+    prueba('Unidades de cantidad de la dopamina: mg, mcg y ampollas de 200 mg/5 ml', () => {
+      const u = unidadesCantidad(F('dopa'));
+      igual(u.map(x => x.id), ['mg', 'mcg', 'p0']); igual(u[2].etiqueta, 'ampollas de 200 mg/5 ml');
+      igual(u[0].aBase, 1000); igual(u[2].aBase, 200000); igual(u[2].ml, 5);
+    });
+    prueba('Unidades de cantidad de la insulina: UI y envases (sin mg)', () => igual(unidadesCantidad(F('ins')).map(x => x.id), ['UI', 'p0']));
+    prueba('Dopamina 400 mg en 250 ml a 10 ml/h, 70 kg → 16 mg/h · 0,267 mg/min · 229 mcg/kg/h · 3,81 mcg/kg/min', () => {
+      const r = dp('dopa', '400', 'mg', '250', '10', '70');
+      igual(r.estado, 'ok'); cerca(r.c, 1600, 'c ');
+      cerca(r.absoluta.h, 16, 'mg/h '); cerca(r.absoluta.min, 16 / 60, 'mg/min '); igual(r.absoluta.unidad, 'mg');
+      cerca(r.relativa.h, 16000 / 70, 'mcg/kg/h '); cerca(r.relativa.min, 16000 / 70 / 60, 'mcg/kg/min '); igual(r.relativa.unidad, 'mcg');
+      cerca(r.dosis, 3.80952381, 'dosis ', 1e-6); igual(r.rango, 'ok'); igual(r.tramo, 1);
+    });
+    prueba('Dopamina con 2 ampollas de 200 mg en 250 ml: igual que 400 mg y 10 ml de fármaco', () => {
+      const r = dp('dopa', '2', 'p0', '250', '10', '70');
+      cerca(r.c, 1600); igual(r.volumenFarmaco_ml, 10); igual(r.excedeVolumen, false);
+    });
+    prueba('Dopamina 400.000 mcg escritos en mcg: misma concentración', () => cerca(dp('dopa', '400000', 'mcg', '250', '10', '70').c, 1600));
+    prueba('Dopamina 200 mg en 500 ml a 30 ml/h, 80 kg → 12 mg/h · 0,2 mg/min · 150 mcg/kg/h · 2,5 mcg/kg/min (dopaminérgico)', () => {
+      const r = dp('dopa', '200', 'mg', '500', '30', '80');
+      cerca(r.absoluta.h, 12); cerca(r.absoluta.min, 0.2); cerca(r.relativa.h, 150); cerca(r.relativa.min, 2.5);
+      cerca(r.dosis, 2.5); igual(r.tramo, 0); igual(r.rango, 'ok');
+    });
+    prueba('Dopamina 400 mg/250 ml a 100 ml/h, 50 kg → 53,3 mcg/kg/min: por encima del límite (informa, no bloquea)', () => {
+      const r = dp('dopa', '400', 'mg', '250', '100', '50');
+      igual(r.estado, 'ok'); cerca(r.dosis, 160000 / 50 / 60, '', 1e-9); igual(r.rango, 'limite'); igual(r.tramo, 2);
+    });
+    prueba('Dopamina 400 mg/250 ml a 1,3125 ml/h, 70 kg → 0,5 mcg/kg/min: fuera del rango habitual', () => {
+      const r = dp('dopa', '400', 'mg', '250', '1,3125', '70'); cerca(r.dosis, 0.5); igual(r.rango, 'fuera');
+    });
+    prueba('Sin peso: da la dosis absoluta, pero no la relativa ni el rango', () => {
+      const r = dp('dopa', '400', 'mg', '250', '10', '');
+      igual(r.estado, 'ok'); cerca(r.absoluta.h, 16); igual(r.relativa, null); esNaN(r.dosis); igual(r.rango, null); igual(r.tramo, -1);
+    });
+    prueba('Peso inválido → incompleto', () => igual(dp('dopa', '400', 'mg', '250', '10', '0').estado, 'incompleto'));
+    prueba('Volumen 0 → campo inválido', () => { const r = dp('dopa', '400', 'mg', '0', '10', '70'); igual(r.estado, 'incompleto'); igual(r.campos.volumen, 'invalido'); });
+    prueba('Ritmo vacío → incompleto', () => { const r = dp('dopa', '400', 'mg', '250', '', '70'); igual(r.estado, 'incompleto'); igual(r.campos.mlh, 'vacio'); });
+    prueba('Unidad de cantidad desconocida → incompleto', () => igual(dp('dopa', '400', 'xx', '250', '10', '70').estado, 'incompleto'));
+    prueba('10 ampollas (50 ml) en 30 ml: avisa de que no caben', () => igual(dp('dopa', '10', 'p0', '30', '10', '70').excedeVolumen, true));
+    prueba('Noradrenalina 8 mg en 100 ml a 4,2 ml/h, 70 kg → 0,336 mg/h · 0,0056 mg/min · 4,8 mcg/kg/h · 0,08 mcg/kg/min', () => {
+      const r = dp('nora', '8', 'mg', '100', '4,2', '70');
+      cerca(r.absoluta.h, 0.336); cerca(r.absoluta.min, 0.0056); cerca(r.relativa.h, 4.8); cerca(r.relativa.min, 0.08); cerca(r.dosis, 0.08);
+    });
+    prueba('Amiodarona 900 mg en 500 ml a 20 ml/h → 36 mg/h (dosis en mg/h)', () => {
+      const r = dp('amio', '900', 'mg', '500', '20', '70'); cerca(r.dosis, 36); cerca(r.absoluta.h, 36); cerca(r.relativa.h, 36000 / 70);
+    });
+    prueba('Insulina 50 UI en 50 ml a 5 ml/h, 70 kg → 5 UI/h (sin pasar a mg)', () => {
+      const r = dp('ins', '50', 'UI', '50', '5', '70');
+      igual(r.absoluta.unidad, 'UI'); cerca(r.absoluta.h, 5); cerca(r.absoluta.min, 5 / 60); igual(r.relativa.unidad, 'UI'); cerca(r.relativa.h, 5 / 70); cerca(r.dosis, 5);
+    });
+    prueba('Coincide con el cálculo inverso de la calculadora en todas las diluciones de la biblioteca', () => {
+      for (const x of LIB.farmacos.filter(x => !x.modulo)) x.diluciones.forEach((d, i) => {
+        const a = calcular(x, { dilucion: i, peso: '70', valor: '7', modo: 'ritmo' }).dosis;
+        const b = dosisPerfusion(x, { cantidad: String(d.cantidad).replace('.', ','), unidad: d.unidad, volumen: String(d.volumenFinal_ml), mlh: '7', peso: '70' }).dosis;
+        cerca(b, a, `${x.nombre} · ${d.nombre}: `, 1e-9);
+      });
     });
   });
 

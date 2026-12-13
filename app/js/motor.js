@@ -107,6 +107,74 @@ export function tramoActivo(farmaco, dosis) {
   return tr.findIndex(t => t.hasta === null || dosis < t.hasta);
 }
 
+/* ---------- «¿Qué está pasando aquí?»: dosis de una perfusión ya puesta ---------- */
+
+/** Número con unas 3 cifras significativas (máx. 4 decimales): 16 · 0,267 · 0,0056 · 229. */
+export function fmtSig(n, cifras = 3) {
+  if (!isFinite(n)) return '—';
+  if (n === 0) return '0';
+  const d = Math.min(4, Math.max(0, cifras - 1 - Math.floor(Math.log10(Math.abs(n)))));
+  return fmt(n, d);
+}
+
+/**
+ * Unidades en que se puede escribir la cantidad de fármaco que lleva la mezcla:
+ * mg y mcg (o UI, mEq…) y cada presentación de la biblioteca contada en envases.
+ * @returns [{ id, etiqueta, aBase (unidad base de la dosis por cada 1), ml (volumen de fármaco por cada 1, o null) }]
+ */
+export function unidadesCantidad(farmaco) {
+  const U = leerUnidad(farmaco.unidadDosis);
+  const L = MASA[U.base]
+    ? ['mg', 'mcg'].map(u => ({ id: u, etiqueta: u, aBase: convertir(u, U.base), ml: null }))
+    : [{ id: U.base, etiqueta: U.base, aBase: 1, ml: null }];
+  farmaco.presentaciones.forEach((p, i) => {
+    const total = p.concentracion * p.volumenEnvase_ml;
+    L.push({ id: 'p' + i, etiqueta: `${p.forma === 'vial' ? 'viales' : 'ampollas'} de ${fmt(total, 2)} ${p.unidad}/${fmt(p.volumenEnvase_ml)} ml`, aBase: total * convertir(p.unidad, U.base), ml: p.volumenEnvase_ml });
+  });
+  return L;
+}
+
+/**
+ * Dosis que recibe el paciente con una mezcla cualquiera (no hace falta que sea una dilución de la biblioteca).
+ * @param e { cantidad: texto, unidad: id de unidadesCantidad, volumen: texto (ml de la mezcla), mlh: texto, peso: texto }
+ * @returns {
+ *   estado: 'incompleto' | 'ok',
+ *   campos: { cantidad, volumen, mlh: 'vacio' | 'invalido' | 'ok' }, peso: validarPeso,
+ *   c (unidad base/ml), porHora (unidad base/h), volumenFarmaco_ml (si se cuenta en envases), excedeVolumen,
+ *   absoluta: { h, min, unidad } (mg si es masa), relativa: { h, min, unidad } (mcg/kg si es masa) o null sin peso,
+ *   dosis (en la unidad de prescripción; NaN si va por kg y falta el peso), rango: 'ok' | 'fuera' | 'limite' | null, tramo
+ * }
+ * Informa; no bloquea: la perfusión ya está puesta.
+ */
+export function dosisPerfusion(farmaco, e) {
+  const U = leerUnidad(farmaco.unidadDosis), masa = !!MASA[U.base];
+  const leer = t => String(t ?? '').trim() === '' ? 'vacio' : num(t) > 0 ? 'ok' : 'invalido';
+  const campos = { cantidad: leer(e.cantidad), volumen: leer(e.volumen), mlh: leer(e.mlh) };
+  const peso = validarPeso(e.peso);
+  const uc = unidadesCantidad(farmaco).find(x => x.id === e.unidad);
+  const r = { estado: 'ok', campos, peso, c: NaN, porHora: NaN, volumenFarmaco_ml: null, excedeVolumen: false, absoluta: null, relativa: null, dosis: NaN, rango: null, tramo: -1, unidad: U };
+  if (!uc || Object.values(campos).some(v => v !== 'ok') || peso.estado === 'invalido') { r.estado = 'incompleto'; return r; }
+
+  const n = num(e.cantidad), vol = num(e.volumen), mlh = num(e.mlh);
+  r.c = n * uc.aBase / vol;
+  r.porHora = mlh * r.c;
+  if (uc.ml) { r.volumenFarmaco_ml = n * uc.ml; r.excedeVolumen = r.volumenFarmaco_ml > vol; }
+
+  const ua = masa ? 'mg' : U.base, ur = masa ? 'mcg' : U.base;
+  const h = r.porHora * convertir(U.base, ua);
+  r.absoluta = { h, min: h / 60, unidad: ua };
+  const kg = peso.kg;
+  if (isFinite(kg)) { const hk = r.porHora * convertir(U.base, ur) / kg; r.relativa = { h: hk, min: hk / 60, unidad: ur }; }
+
+  r.dosis = r.porHora / (U.porKg ? kg : 1) / (U.porMin ? 60 : 1);
+  if (isFinite(r.dosis)) {
+    r.rango = r.dosis > farmaco.limiteDuro.max ? 'limite'
+      : r.dosis > farmaco.rangoHabitual.max || r.dosis < farmaco.rangoHabitual.min ? 'fuera' : 'ok';
+    r.tramo = tramoActivo(farmaco, r.dosis);
+  }
+  return r;
+}
+
 /* ---------- Instrucción verbal para enfermería ---------- */
 
 const DILUYENTE = { 'SG 5 %': 'suero glucosado al 5 %', 'SF 0,9 %': 'suero fisiológico' };
