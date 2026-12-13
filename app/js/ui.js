@@ -9,7 +9,7 @@ import { VERSION_APP } from './version.js';
 const $ = id => document.getElementById(id);
 // Se abre desde arriba (para leerlo entero) con el foco en la casilla, sin desplazar.
 const abrirAviso = () => { document.querySelector('.aviso').scrollTop = 0; $('acepto').focus({ preventScroll: true }); };
-const AVISO = '2026-12-13'; // fecha del texto del aviso importante: si se cambia, todos lo vuelven a ver y aceptar
+const AVISO = '2026-12-13.2'; // fecha del texto del aviso importante: si se cambia, todos lo vuelven a ver y aceptar
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const wide = () => matchMedia('(min-width:860px)').matches;
