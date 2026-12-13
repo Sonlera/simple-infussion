@@ -1,7 +1,7 @@
 /* PerfuCalc · Pruebas automáticas del motor de cálculo.
    Los valores esperados están calculados a mano. Si cambia la biblioteca, revisar los casos que dependen de ella. */
 
-import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, tramoActivo, instruccion, fmtSig, unidadesCantidad, dosisPerfusion } from '../js/motor.js';
+import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, tramoActivo, instruccion, fmtSig, unidadesCantidad, dosisPerfusion, textoPresentacionUnica, dilucionInicial, cambiarModoDilucion, dilucionActiva } from '../js/motor.js';
 import { evaluarNa, aMmolL, textoVariacion, mensajesSeguimiento } from '../js/hiponatremia.js';
 import { validarBiblioteca } from '../js/validar-biblioteca.js';
 import { VERSION_APP } from '../js/version.js';
@@ -171,7 +171,7 @@ export function definir(LIB, PWA) {
     prueba('Una sola presentación: solo la cantidad (un vial de 250 mg)', () => igual(ins('dobu', 0, 0).orden, 'Carga un vial de DOBUTAMINA de 250 mg en un suero glucosado al 5 % de 250 ml.'));
     prueba('Dopamina → dos ampollas de 200 mg', () => igual(ins('dopa', 0, 0).orden, 'Carga dos ampollas de DOPAMINA de 200 mg en un suero glucosado al 5 % de 250 ml.'));
     prueba('Amiodarona → seis ampollas, sacar 18 ml', () => { const r = ins('amio', 0, 0); igual(r.orden, 'Carga seis ampollas de AMIODARONA de 150 mg en un suero glucosado al 5 % de 500 ml.'); igual(r.pie, '(sacar 18 ml del suero al empezar)'); });
-    prueba('KCl central lleva la nota de vía central', () => { const r = ins('kcl', 0, 1); igual(r.orden, 'Carga dos ampollas de CLORURO POTÁSICO de 20 mEq en un suero fisiológico de 100 ml.'); igual(r.nota, 'Solo por vía central.'); });
+    prueba('KCl central lleva la nota de vía central', () => { const r = ins('kcl', 0, 1); igual(r.orden, 'Carga dos ampollas de CLORURO POTÁSICO de 20 mEq/10 ml en un suero fisiológico de 100 ml.'); igual(r.nota, 'Solo por vía central.'); });
     prueba('Insulina → ml de un vial', () => igual(ins('ins', 0, 0).orden, `Carga 1 ml de un vial de INSULINA RÁPIDA de ${fmt(1000, 2)} UI en un suero fisiológico de 100 ml.`));
     prueba('Furosemida 250 mg/25 ml → 10 ml de una ampolla', () => igual(ins('furo', 1, 0).orden, 'Carga 10 ml de una ampolla de FUROSEMIDA de 250 mg/25 ml en un suero fisiológico de 100 ml.'));
     prueba('Morfina en jeringa, sin pie de "sacar"', () => {
@@ -191,6 +191,53 @@ export function definir(LIB, PWA) {
     });
   });
 
+  grupo('Presentaciones de CIMA y dilución estándar o personalizada', () => {
+    const W = { peso: '70', modo: 'dosis' };
+    // Presentaciones: una sola → cartel; varias → desplegable
+    prueba('Dopamina: una presentación → cartel «ampollas de 40 mg/ml en 5 ml»', () => { igual(F('dopa').presentaciones.length, 1); igual(textoPresentacionUnica(F('dopa').presentaciones[0]), 'Presentación estándar: ampollas de 40 mg/ml en 5 ml'); });
+    prueba('Dobutamina: cartel «viales de 12,5 mg/ml en 20 ml»', () => igual(textoPresentacionUnica(F('dobu').presentaciones[0]), 'Presentación estándar: viales de 12,5 mg/ml en 20 ml'));
+    prueba('Insulina: un vial de 100 UI/ml en 10 ml, con las insulinas que lo tienen', () => { igual(F('ins').presentaciones.length, 1); igual(textoPresentacionUnica(F('ins').presentaciones[0]), 'Presentación estándar: viales de 100 UI/ml en 10 ml (insulina humana regular, aspart o aspart de acción más rápida)'); });
+    prueba('Noradrenalina: 5 presentaciones (desplegable), todas en base y de CIMA', () => { const P = F('nora').presentaciones; igual(P.length, 5); igual(P.every(p => p.expresadoComo === 'base' && /^CIMA/.test(p.fuente)), true); });
+    prueba('Varias presentaciones: KCl 4, morfina 5, flumazenilo 2, furosemida 2', () => igual(['kcl', 'morf', 'flum', 'furo'].map(id => F(id).presentaciones.length), [4, 5, 2, 2]));
+    prueba('Una presentación: dobutamina, dopamina, nitroglicerina, isoprenalina, amiodarona, insulina', () => igual(['dobu', 'dopa', 'ntg', 'iso', 'amio', 'ins'].every(id => F(id).presentaciones.length === 1), true));
+    // Estándar por defecto
+    prueba('Por defecto: concentración estándar, dopamina 400 mg en 250 ml, primera presentación', () => igual(dilucionInicial(F('dopa')), { modo: 'estandar', dil: 0, pres: 0, cant: '400', vol: '250', diluyente: 'SG 5 %' }));
+    prueba('Estándar: la dilución activa es la de la biblioteca', () => { const A = dilucionActiva(F('dopa'), dilucionInicial(F('dopa'))); igual(A.estado, 'ok'); igual(A.personalizada, false); igual(A.dil, F('dopa').diluciones[0]); });
+    prueba('Estándar con instrucción: dopamina 5 mcg/kg/min, 70 kg → 13,1 ml/h y dos ampollas', () => {
+      const x = F('dopa'), A = dilucionActiva(x, dilucionInicial(x));
+      cerca(calcular(x, { ...W, dilucion: 0, dil: A.dil, valor: '5' }).mlh, 13.125);
+      igual(instruccion(x, 0, A.dil, '13,1').orden, 'Carga dos ampollas de DOPAMINA de 200 mg en un suero glucosado al 5 % de 250 ml y empieza a 13,1 ml/h.');
+    });
+    // Personalizar
+    prueba('Personalizar limpia cantidad, volumen y presentación (noradrenalina, varias)', () => { const e = cambiarModoDilucion(dilucionInicial(F('nora')), F('nora'), 'personal'); igual([e.modo, e.cant, e.vol, e.pres], ['personal', '', '', null]); });
+    prueba('Personalizar con una sola presentación: la presentación se queda', () => igual(cambiarModoDilucion(dilucionInicial(F('dopa')), F('dopa'), 'personal').pres, 0));
+    prueba('Personalizada vacía → incompleta, sin dilución', () => { const A = dilucionActiva(F('dopa'), cambiarModoDilucion(dilucionInicial(F('dopa')), F('dopa'), 'personal')); igual(A.estado, 'incompleto'); igual(A.campos, { cant: 'vacio', vol: 'vacio' }); igual(A.dil, null); });
+    prueba('Personalizada con volumen 0 → inválido', () => igual(dilucionActiva(F('dopa'), { modo: 'personal', dil: 0, pres: 0, cant: '400', vol: '0', diluyente: 'SF 0,9 %' }).campos.vol, 'invalido'));
+    prueba('Dopamina 400 mg en 250 ml de SF, 70 kg, 5 mcg/kg/min → 1600 mcg/ml, 21 000 mcg/h → 13,125 ml/h', () => {
+      const x = F('dopa'), A = dilucionActiva(x, { modo: 'personal', dil: 0, pres: 0, cant: '400', vol: '250', diluyente: 'SF 0,9 %' });
+      igual(A.dil, { nombre: 'Personalizada', cantidad: 400, unidad: 'mg', volumenFinal_ml: 250, diluyente: 'SF 0,9 %' });
+      const r = calcular(x, { ...W, dilucion: 0, dil: A.dil, valor: '5' }); cerca(r.c, 1600); cerca(r.porHora, 21000); cerca(r.mlh, 13.125);
+      const i = instruccion(x, 0, A.dil, '13,1'); igual(i.orden, 'Carga dos ampollas de DOPAMINA de 200 mg en un suero fisiológico de 250 ml y empieza a 13,1 ml/h.'); igual(i.pie, '(sacar 10 ml del suero al empezar)');
+    });
+    prueba('Dopamina 200 mg en 100 ml, 80 kg, 10 mcg/kg/min → 2000 mcg/ml, 48 000 mcg/h → 24 ml/h', () => {
+      const x = F('dopa'), A = dilucionActiva(x, { modo: 'personal', dil: 0, pres: 0, cant: '200', vol: '100', diluyente: 'SG 5 %' });
+      cerca(calcular(x, { peso: '80', modo: 'dosis', dilucion: 0, dil: A.dil, valor: '10' }).mlh, 24);
+    });
+    prueba('Noradrenalina 8 mg en 50 ml con ampollas de 8 ml, 70 kg, 0,1 mcg/kg/min → 160 mcg/ml → 2,625 ml/h; una ampolla', () => {
+      const x = F('nora'), A = dilucionActiva(x, { modo: 'personal', dil: 0, pres: 3, cant: '8', vol: '50', diluyente: 'SG 5 %' });
+      cerca(calcular(x, { ...W, dilucion: 0, dil: A.dil, valor: '0,1' }).mlh, 2.625);
+      igual(instruccion(x, 3, A.dil, null).orden, 'Carga una ampolla de NORADRENALINA de 8 mg/8 ml en un suero glucosado al 5 % de 50 ml.');
+    });
+    prueba('Personalizada que no cabe: 60 mg de noradrenalina (60 ml) en 50 ml → error', () => { const x = F('nora'), A = dilucionActiva(x, { modo: 'personal', dil: 0, pres: 0, cant: '60', vol: '50', diluyente: 'SG 5 %' }); if (!instruccion(x, 0, A.dil, null).error) throw new Fallo('debía devolver error'); });
+    prueba('Personalizada por encima del límite duro: se bloquea igual (noradrenalina 4 mcg/kg/min)', () => { const x = F('nora'), A = dilucionActiva(x, { modo: 'personal', dil: 0, pres: 0, cant: '8', vol: '50', diluyente: 'SG 5 %' }); igual(calcular(x, { ...W, dilucion: 0, dil: A.dil, valor: '4' }).estado, 'limite'); });
+    prueba('Personalizada en jeringa (morfina): conserva el envase de la estándar', () => { const A = dilucionActiva(F('morf'), { modo: 'personal', dil: 0, pres: 0, cant: '20', vol: '20', diluyente: 'SF 0,9 %' }); igual(A.dil.envase, 'jeringa'); igual(instruccion(F('morf'), 0, A.dil, null).orden, 'Carga dos ampollas de MORFINA de 10 mg/1 ml en una jeringa de 20 ml, completa con suero fisiológico hasta 20 ml.'); });
+    prueba('Cálculo inverso con personalizada: 13,125 ml/h → 5 mcg/kg/min', () => { const x = F('dopa'), A = dilucionActiva(x, { modo: 'personal', dil: 0, pres: 0, cant: '400', vol: '250', diluyente: 'SF 0,9 %' }); cerca(calcular(x, { peso: '70', modo: 'ritmo', dilucion: 0, dil: A.dil, valor: '13,125' }).dosis, 5); });
+    // Volver a estándar y cambiar de dilución estándar
+    prueba('Volver a estándar restaura cantidad, volumen y presentación', () => { const x = F('nora'); const p = { ...cambiarModoDilucion(dilucionInicial(x), x, 'personal'), cant: '8', vol: '50', pres: 3 }; igual(cambiarModoDilucion(p, x, 'estandar'), dilucionInicial(x)); });
+    prueba('Volver a estándar mantiene la dilución estándar elegida (noradrenalina concentrada 20 mg en 100 ml)', () => { const x = F('nora'); const p = cambiarModoDilucion(dilucionInicial(x, 1), x, 'personal'); igual(cambiarModoDilucion(p, x, 'estandar'), { modo: 'estandar', dil: 1, pres: 0, cant: '20', vol: '100', diluyente: 'SG 5 %' }); });
+    prueba('Cambiar de fármaco reinicia: el estado inicial de cada fármaco es su estándar', () => { igual(dilucionInicial(F('ins')), { modo: 'estandar', dil: 0, pres: 0, cant: '100', vol: '100', diluyente: 'SF 0,9 %' }); igual(dilucionInicial(F('amio')).cant, '900'); });
+  });
+
   grupo('Biblioteca de fármacos', () => {
     prueba('La biblioteca actual no tiene errores de estructura', () => igual(validarBiblioteca(LIB), []));
     const copia = () => JSON.parse(JSON.stringify(LIB));
@@ -207,6 +254,9 @@ export function definir(LIB, PWA) {
     detecta('falta el límite duro', L => { delete nora(L).limiteDuro; });
     detecta('último tramo de efecto cerrado', L => { L.farmacos.find(x => x.id === 'dopa').efecto.tramos[2].hasta = 50; });
     detecta('sin fecha de versión', L => { delete L.biblioteca.fecha; });
+    detecta('presentación repetida (dos marcas cuentan como una)', L => { L.farmacos.find(x => x.id === 'dopa').presentaciones.push({ ...L.farmacos.find(x => x.id === 'dopa').presentaciones[0] }); });
+    detecta('presentación con fuente vacía', L => { nora(L).presentaciones[0].fuente = ' '; });
+    detecta('presentación con detalle vacío', L => { L.farmacos.find(x => x.id === 'ins').presentaciones[0].detalle = ''; });
     detecta('versión de la biblioteca con solo dos números', L => { L.biblioteca.version = '0.6'; });
   });
 

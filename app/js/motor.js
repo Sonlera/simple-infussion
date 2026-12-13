@@ -54,7 +54,8 @@ export function validarPeso(texto) {
 /**
  * Calcula el ritmo (modo 'dosis') o la dosis administrada (modo 'ritmo').
  * @param farmaco  entrada de la biblioteca
- * @param e        { dilucion: índice, peso: texto, valor: texto, modo: 'dosis' | 'ritmo' }
+ * @param e        { dilucion: índice, dil: dilución personalizada (opcional; si está, sustituye a la de la biblioteca),
+ *                   peso: texto, valor: texto, modo: 'dosis' | 'ritmo' }
  * @returns {
  *   estado: 'incompleto' | 'ok' | 'fueraRango' | 'limite',
  *   peso: resultado de validarPeso (o null si la unidad no va por kg),
@@ -65,7 +66,7 @@ export function validarPeso(texto) {
  * 'limite' en modo dosis bloquea el cálculo; en modo ritmo informa de que la dosis resultante lo supera.
  */
 export function calcular(farmaco, e) {
-  const dil = farmaco.diluciones[e.dilucion];
+  const dil = e.dil || farmaco.diluciones[e.dilucion];
   const U = leerUnidad(farmaco.unidadDosis);
   const R = e.modo === 'ritmo';
   const c = concentracion(dil, U.base);
@@ -189,11 +190,12 @@ function envases(k, forma) {
 
 /**
  * Texto de preparación. Texto plano (la interfaz lo escapa).
+ * @param iDil  índice de la dilución de la biblioteca o una dilución personalizada (objeto)
  * @param ritmo texto ya formateado del ritmo, o null si aún no debe mostrarse
  * @returns { error } o { orden, nota, pie, volumenFarmaco_ml }
  */
 export function instruccion(farmaco, iPres, iDil, ritmo) {
-  const p = farmaco.presentaciones[iPres], d = farmaco.diluciones[iDil], g = GENERO[p.forma];
+  const p = farmaco.presentaciones[iPres], d = typeof iDil === 'object' ? iDil : farmaco.diluciones[iDil], g = GENERO[p.forma];
   const ml = d.cantidad * convertir(d.unidad, p.unidad) / p.concentracion;
   const n = ml / p.volumenEnvase_ml;
   const total = p.concentracion * p.volumenEnvase_ml;
@@ -221,3 +223,50 @@ export function instruccion(farmaco, iPres, iDil, ritmo) {
 /** Texto del desplegable de presentaciones. */
 export const etiquetaPresentacion = p =>
   `${fmt(p.concentracion, 2)} ${p.unidad}/ml · ${p.forma} de ${fmt(p.volumenEnvase_ml)} ml (${fmt(p.concentracion * p.volumenEnvase_ml, 2)} ${p.unidad})`;
+
+/** Cartel de un fármaco con una sola presentación: «Presentación estándar: ampollas de 40 mg/ml en 5 ml». */
+export function textoPresentacionUnica(p) {
+  const forma = GENERO[p.forma]?.plural || p.forma;
+  return `Presentación estándar: ${forma} de ${fmt(p.concentracion, 2)} ${p.unidad}/ml en ${fmt(p.volumenEnvase_ml)} ml${p.detalle ? ` (${p.detalle})` : ''}`;
+}
+
+/* ---------- Dilución: concentración estándar o personalizada ---------- */
+
+export const DILUYENTES = ['SF 0,9 %', 'SG 5 %'];
+
+/**
+ * Estado de la dilución al elegir un fármaco o al pulsar «Limpiar datos»: concentración estándar (la primera de la biblioteca),
+ * primera presentación, y cantidad y volumen rellenos con los de la dilución estándar.
+ * @returns { modo: 'estandar' | 'personal', dil: índice, pres: índice o null (sin elegir), cant: texto, vol: texto, diluyente }
+ */
+export function dilucionInicial(farmaco, iDil = 0) {
+  const d = farmaco.diluciones[iDil];
+  return { modo: 'estandar', dil: iDil, pres: 0, cant: fmtCampo(d.cantidad, 4), vol: fmtCampo(d.volumenFinal_ml, 4), diluyente: d.diluyente };
+}
+
+/**
+ * Cambia entre «Concentración estándar» y «Personalizar».
+ * Personalizar vacía la cantidad de fármaco, el volumen de suero y la presentación (si hay varias; con una sola, se queda).
+ * Volver a estándar restaura los valores de la dilución estándar elegida.
+ */
+export function cambiarModoDilucion(estado, farmaco, modo) {
+  if (modo === 'estandar') return dilucionInicial(farmaco, estado.dil);
+  return { ...estado, modo: 'personal', pres: farmaco.presentaciones.length > 1 ? null : 0, cant: '', vol: '' };
+}
+
+/**
+ * Dilución con la que se calcula.
+ * Estándar: la de la biblioteca. Personalizada: cantidad (en la unidad de la dilución estándar) y volumen escritos por el usuario,
+ * con el diluyente elegido y el mismo tipo de envase (bolsa o jeringa) que la estándar.
+ * @returns { estado: 'ok' | 'incompleto', campos: { cant, vol: 'vacio' | 'invalido' | 'ok' }, dil: objeto o null, personalizada: bool }
+ */
+export function dilucionActiva(farmaco, estado) {
+  const base = farmaco.diluciones[estado.dil];
+  if (estado.modo !== 'personal') return { estado: 'ok', campos: { cant: 'ok', vol: 'ok' }, dil: base, personalizada: false };
+  const leer = t => String(t ?? '').trim() === '' ? 'vacio' : num(t) > 0 ? 'ok' : 'invalido';
+  const campos = { cant: leer(estado.cant), vol: leer(estado.vol) };
+  if (campos.cant !== 'ok' || campos.vol !== 'ok') return { estado: 'incompleto', campos, dil: null, personalizada: true };
+  const dil = { nombre: 'Personalizada', cantidad: num(estado.cant), unidad: base.unidad, volumenFinal_ml: num(estado.vol), diluyente: estado.diluyente || base.diluyente };
+  if (base.envase) dil.envase = base.envase;
+  return { estado: 'ok', campos, dil, personalizada: true };
+}

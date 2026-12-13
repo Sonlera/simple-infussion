@@ -1,7 +1,7 @@
 {
   "biblioteca": {
     "nombre": "Perfil de ejemplo",
-    "version": "0.6.1",
+    "version": "0.7.0",
     "fecha": "2026-12-13",
     "verificada": false,
     "nota": "Datos de ejemplo sin verificar. Cada fármaco se verifica dos veces, en días distintos, frente a la fuente original (CIMA, ficha técnica, protocolo de farmacia)."
@@ -26,21 +26,40 @@
           "unidad": "mg",
           "volumenEnvase_ml": 10,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR base / tartrato"
+          "expresadoComo": "base",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         },
         {
           "concentracion": 1,
           "unidad": "mg",
           "volumenEnvase_ml": 4,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "base",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         },
         {
           "concentracion": 0.5,
           "unidad": "mg",
           "volumenEnvase_ml": 10,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "base",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 1,
+          "unidad": "mg",
+          "volumenEnvase_ml": 8,
+          "forma": "ampolla",
+          "expresadoComo": "base",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 0.5,
+          "unidad": "mg",
+          "volumenEnvase_ml": 50,
+          "forma": "vial",
+          "expresadoComo": "base",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -89,7 +108,8 @@
           "unidad": "mg",
           "volumenEnvase_ml": 20,
           "forma": "vial",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -135,7 +155,8 @@
           "unidad": "mg",
           "volumenEnvase_ml": 5,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -193,7 +214,8 @@
           "unidad": "mg",
           "volumenEnvase_ml": 10,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -231,7 +253,8 @@
           "unidad": "mg",
           "volumenEnvase_ml": 1,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -267,7 +290,8 @@
           "unidad": "mg",
           "volumenEnvase_ml": 3,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -306,7 +330,9 @@
           "unidad": "UI",
           "volumenEnvase_ml": 10,
           "forma": "vial",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)",
+          "detalle": "insulina humana regular, aspart o aspart de acción más rápida"
         }
       ],
       "diluciones": [
@@ -345,7 +371,32 @@
           "unidad": "mEq",
           "volumenEnvase_ml": 10,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 2,
+          "unidad": "mEq",
+          "volumenEnvase_ml": 5,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 2,
+          "unidad": "mEq",
+          "volumenEnvase_ml": 20,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 1,
+          "unidad": "mEq",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -401,14 +452,16 @@
           "unidad": "mg",
           "volumenEnvase_ml": 2,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         },
         {
           "concentracion": 10,
           "unidad": "mg",
           "volumenEnvase_ml": 25,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -446,14 +499,40 @@
           "unidad": "mg",
           "volumenEnvase_ml": 1,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         },
         {
           "concentracion": 20,
           "unidad": "mg",
           "volumenEnvase_ml": 1,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 1,
+          "unidad": "mg",
+          "volumenEnvase_ml": 1,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 20,
+          "unidad": "mg",
+          "volumenEnvase_ml": 20,
+          "forma": "vial",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 40,
+          "unidad": "mg",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [
@@ -492,7 +571,16 @@
           "unidad": "mg",
           "volumenEnvase_ml": 5,
           "forma": "ampolla",
-          "expresadoComo": "VERIFICAR"
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
+        },
+        {
+          "concentracion": 0.1,
+          "unidad": "mg",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR",
+          "fuente": "CIMA, 13/12/2026 (1.ª verificación)"
         }
       ],
       "diluciones": [

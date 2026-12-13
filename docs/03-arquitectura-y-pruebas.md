@@ -1,6 +1,6 @@
 # PerfuCalc · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
 
-Versión 0.14.4 · 13/12/2026
+Versión 0.15.0 · 13/12/2026
 
 ## Estructura
 
@@ -8,7 +8,7 @@ El prototipo de un solo archivo (`prototipo/index.html`, que se conserva como hi
 
 | Pieza | Archivo | Qué hace |
 |---|---|---|
-| Motor de cálculo | `app/js/motor.js` | Funciones puras: lectura de números, unidades, peso, cálculo de dosis ↔ ml/h, límites, tramos de efecto e instrucción para enfermería. No toca la página. |
+| Motor de cálculo | `app/js/motor.js` | Funciones puras: lectura de números, unidades, peso, cálculo de dosis ↔ ml/h, límites, tramos de efecto, instrucción para enfermería, presentaciones y dilución estándar o personalizada. No toca la página. |
 | Motor de hiponatremia | `app/js/hiponatremia.js` | Funciones puras del módulo de sodio: clasificación, bolo, objetivos, límites, Furst, sobrecorrección y seguimiento. |
 | Aviso importante | `app/js/aviso.js` | Función pura que decide cuándo mostrar el aviso legal (cada apertura y restauración de la app). |
 | Biblioteca de fármacos | `app/datos/biblioteca.json` | Datos con el modelo del documento 01: presentaciones, diluciones, rangos, límites, avisos, efecto y campos de revisión. Lleva nombre, versión y fecha. |
@@ -30,17 +30,18 @@ Para cambiar un fármaco basta con editar `biblioteca.json`; no hace falta tocar
 
 ## Pruebas automáticas
 
-224 casos en 20 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.14.4).
+250 casos en 21 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.15.0).
 
 - Lectura de números y formato, unidades y peso.
 - Dosis → ml/h en los 11 fármacos de ejemplo, límites blandos y duros, entradas erróneas.
 - Cálculo inverso, incluida la ida y vuelta en todos los fármacos y diluciones.
 - Tramos de efecto de la dopamina.
 - Texto exacto de la instrucción para enfermería en todas las formas (envases enteros, medio, ml sueltos, jeringa, imposible).
-- Biblioteca: la actual es correcta y el validador detecta 11 tipos de error provocados a propósito.
+- Biblioteca: la actual es correcta y el validador detecta 14 tipos de error provocados a propósito.
 - Hiponatremia: clasificación, indicación del bolo (cada rama y frontera), bolo, objetivos, límites, sobrecorrección, Furst, seguimiento y sus textos y avisos (subida, bajada, sin cambios, subida mayor de la esperada, y orden de los mensajes cuando el sodio baja).
 - Unidades del laboratorio (mmol/L y mEq/L).
 - «¿Qué está pasando aquí?»: dosis de una mezcla cualquiera a partir del ritmo (dopamina en mg y en ampollas, sin peso, límite, fuera de rango, noradrenalina, amiodarona, insulina), cifras significativas y coincidencia con el cálculo inverso en todas las diluciones de la biblioteca.
+- Presentaciones de CIMA (cartel o desplegable) y dilución estándar o personalizada: valores por defecto, «Personalizar» vacía los campos, cálculo e instrucción con dilución personalizada (p. ej., dopamina 400 mg en 250 ml, 70 kg, 5 mcg/kg/min → 13,125 ml/h), mezcla que no cabe, límite duro, jeringa, cálculo inverso, volver a estándar y cambio de fármaco.
 - Aviso importante: se muestra al abrir y al restaurar la app de memoria, no al cambiar de pestaña, aunque quede la aceptación antigua guardada; empieza visible con «Entrar» desactivado y no se guarda la aceptación.
 - Sin conexión: manifiesto e iconos, versión de `sw.js` igual a `js/version.js`, todos los archivos de la caché existen, todo módulo importado y todo archivo enlazado está en la caché, y la página no carga nada de fuera.
 
@@ -87,7 +88,7 @@ Comprobado en el navegador (13/12/2026): con el servidor apagado la app abre y c
 - **Revisión** (0.14.0 → 0.14.1): correcciones, cambios de textos o de diseño que no añaden funciones.
 - **Menor** (0.14.x → 0.15.0): una función nueva (un módulo, un modo de cálculo, una pantalla).
 - **Mayor** (0.x → 1.0.0): la primera versión con datos verificados para uso real; después, cambios que obliguen a volver a validar.
-- La biblioteca de fármacos lleva su propia numeración con el mismo formato (ahora 0.6.1). El validador y las pruebas rechazan una versión que no tenga tres números.
+- La biblioteca de fármacos lleva su propia numeración con el mismo formato (ahora 0.7.0). El validador y las pruebas rechazan una versión que no tenga tres números.
 
 
 - El proyecto (`app/`, `docs/`, `prototipo/`) está en un repositorio git local desde el 13/12/2026.

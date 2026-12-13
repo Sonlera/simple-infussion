@@ -44,6 +44,10 @@ export function validarBiblioteca(lib) {
       if (!pos(p.concentracion) || !pos(p.volumenEnvase_ml)) err.push(`${qp}: concentración o volumen no válidos.`);
       if (!FORMAS.includes(p.forma)) err.push(`${qp}: forma «${p.forma}» no reconocida.`);
       if (isNaN(convertir(p.unidad, U.base))) err.push(`${qp}: la unidad ${p.unidad} no se puede pasar a ${U.base}.`);
+      if (p.fuente !== undefined && (typeof p.fuente !== 'string' || !p.fuente.trim())) err.push(`${qp}: la fuente no puede estar vacía.`);
+      if (p.detalle !== undefined && (typeof p.detalle !== 'string' || !p.detalle.trim())) err.push(`${qp}: el detalle no puede estar vacío.`);
+      // Varias marcas de la misma presentación cuentan como una: no se repiten concentración, unidad, volumen y forma.
+      if ((f.presentaciones || []).slice(0, i).some(o => o.concentracion === p.concentracion && o.unidad === p.unidad && o.volumenEnvase_ml === p.volumenEnvase_ml && o.forma === p.forma)) err.push(`${qp}: presentación repetida.`);
     });
 
     (f.diluciones || []).forEach((d, i) => {

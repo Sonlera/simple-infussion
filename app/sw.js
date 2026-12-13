@@ -8,7 +8,7 @@
    2. Añadir a ARCHIVOS cualquier archivo nuevo. La página de pruebas comprueba que todos existen.
    La versión nueva se descarga en segundo plano y solo se activa cuando el usuario pulsa «Actualizar». */
 
-const VERSION = '0.14.4';
+const VERSION = '0.15.0';
 const CACHE = 'perfucalc-' + VERSION;
 const ARCHIVOS = [
   './',

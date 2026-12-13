@@ -1,7 +1,7 @@
 /* PerfuCalc · Interfaz
    Solo recoge datos y pinta lo que devuelven el motor (motor.js, hiponatremia.js) y la biblioteca (datos/biblioteca.json). */
 
-import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPresentacion, fmtSig, unidadesCantidad, dosisPerfusion, convertir } from './motor.js';
+import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPresentacion, fmtSig, unidadesCantidad, dosisPerfusion, convertir, textoPresentacionUnica, dilucionInicial, cambiarModoDilucion, dilucionActiva, DILUYENTES } from './motor.js';
 import { evaluarNa, RIESGOS, UNIDADES_ION, mensajesSeguimiento } from './hiponatremia.js';
 import { validarBiblioteca } from './validar-biblioteca.js';
 import { VERSION_APP } from './version.js';
@@ -18,8 +18,11 @@ const wide = () => matchMedia('(min-width:860px)').matches;
 const view = v => { document.body.className = 'v-' + v; if (!wide()) scrollTo(0, 0); };
 
 let LIB, D;
-const S = { drug: 'nora', pres: 0, dil: 0, w: '70', dose: '0,1', rate: '', mode: 'dosis', ok: false, last: null };
+const S = { drug: 'nora', dl: null, w: '70', dose: '0,1', rate: '', mode: 'dosis', ok: false, last: null };
 const get = () => D.find(x => x.id === S.drug);
+// Estado de la dilución (estándar o personalizada) del fármaco abierto; se rehace al cambiar de fármaco o al limpiar.
+const dl = x => { if (!S.dl || S.dl.drug !== x.id) S.dl = { ...dilucionInicial(x), drug: x.id }; return S.dl; };
+const DILUYENTE_T = { 'SF 0,9 %': 'Suero fisiológico 0,9 %', 'SG 5 %': 'Suero glucosado 5 %' };
 
 /* ---------- Lista de fármacos ---------- */
 
@@ -39,15 +42,26 @@ function calc() {
   if (!x) { $('calc').innerHTML = '<p class="empty">Elige un fármaco para empezar.</p>'; return; }
   if (x.modulo === 'hiponatremia') { modNa(); return; }
   const R = S.mode === 'ritmo', porKg = x.unidadDosis.includes('/kg');
+  const E = dl(x), P = E.modo === 'personal', dEst = x.diluciones[E.dil];
   $('calc').innerHTML = `
   <div class="bar"><button type="button" id="back">← Cambiar fármaco</button><button type="button" id="clear">Limpiar datos</button></div>
   <div class="head"><h2>${esc(x.nombre.toUpperCase())}</h2>${x.altoRiesgo ? '<span class="risk">Alto riesgo</span>' : ''}</div>
   ${x.presentaciones.length > 1
-    ? `<div class="step"><label for="pres">Presentación</label><select id="pres">${x.presentaciones.map((p, i) => `<option value="${i}"${i === S.pres ? ' selected' : ''}>${esc(etiquetaPresentacion(p))}</option>`).join('')}</select></div>`
-    : `<p class="pres">${esc(etiquetaPresentacion(x.presentaciones[0]))}</p>`}
+    ? `<div class="step"><label for="pres">Presentación</label><select id="pres">${E.pres === null ? '<option value="" selected>Elige la presentación</option>' : ''}${x.presentaciones.map((p, i) => `<option value="${i}"${i === E.pres ? ' selected' : ''}>${esc(etiquetaPresentacion(p))}</option>`).join('')}</select></div>`
+    : `<p class="pres">${esc(textoPresentacionUnica(x.presentaciones[0]))}</p>`}
   ${x.efecto ? `<p class="fx">${esc(x.efecto.texto)}</p>` : ''}
   ${x.avisos.length ? `<ul class="notes">${x.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-  <div class="step"><h3>Dilución</h3><div class="seg">${x.diluciones.map((d, i) => `<button type="button" data-dil="${i}" aria-pressed="${i === S.dil}">${esc(d.nombre)}<small>${f(d.cantidad)} ${esc(d.unidad)} en ${f(d.volumenFinal_ml)} ml</small></button>`).join('')}</div></div>
+  <div class="step"><h3>Dilución</h3>
+    <div class="seg"><button type="button" data-dm="estandar" aria-pressed="${!P}">Concentración estándar<small>${x.diluciones.length > 1 ? `${x.diluciones.length} opciones` : `${f(dEst.cantidad)} ${esc(dEst.unidad)} en ${f(dEst.volumenFinal_ml)} ml`}</small></button><button type="button" data-dm="personal" aria-pressed="${P}">Personalizar<small>Cantidad y volumen a medida</small></button></div>
+    ${!P && x.diluciones.length > 1 ? `<div class="seg" style="margin-top:10px">${x.diluciones.map((d, i) => `<button type="button" data-dil="${i}" aria-pressed="${i === E.dil}">${esc(d.nombre)}<small>${f(d.cantidad)} ${esc(d.unidad)} en ${f(d.volumenFinal_ml)} ml</small></button>`).join('')}</div>` : ''}
+    <div class="pair" style="margin-top:12px">
+      <div><label for="dc">Cantidad de fármaco</label><div class="unit"><input id="dc" inputmode="decimal" autocomplete="off" value="${esc(E.cant)}"${P ? '' : ' readonly'}><b>${esc(dEst.unidad)}</b></div><div class="msg" id="dcm"></div></div>
+      <div><label for="dv">${dEst.envase === 'jeringa' ? 'Volumen final de la jeringa' : 'Volumen de suero (volumen final)'}</label><div class="unit"><input id="dv" inputmode="decimal" autocomplete="off" value="${esc(E.vol)}"${P ? '' : ' readonly'}><b>ml</b></div><div class="msg" id="dvm"></div></div>
+    </div>
+    ${P ? `<div style="margin-top:12px"><label for="dd">Diluyente</label><select id="dd">${DILUYENTES.map(v => `<option value="${esc(v)}"${v === E.diluyente ? ' selected' : ''}>${esc(DILUYENTE_T[v] || v)}</option>`).join('')}</select></div>
+      <p class="msg w">Dilución personalizada: comprueba la compatibilidad y la estabilidad de la mezcla.</p>`
+      : `<p class="msg w">${dEst.verificada === true ? '' : 'Dilución estándar sin verificar (datos de ejemplo).'} ${esc(DILUYENTE_T[dEst.diluyente] || dEst.diluyente)}.</p>`}
+  </div>
   <div class="step pair">
     ${porKg ? `<div><label for="w">Peso del paciente</label><div class="unit"><input id="w" inputmode="decimal" autocomplete="off" value="${esc(S.w)}"><b>kg</b></div><div class="msg" id="wm"></div></div>` : ''}
     <div><label for="val">${R ? 'Ritmo actual de la bomba' : 'Dosis prescrita'}</label><div class="unit"><input id="val" inputmode="decimal" autocomplete="off" value="${esc(R ? S.rate : S.dose)}"><select id="mode" aria-label="Calcular a partir de"><option value="dosis"${R ? '' : ' selected'}>${esc(x.unidadDosis)}</option><option value="ritmo"${R ? ' selected' : ''}>ml/h</option></select></div><div class="msg" id="dm"></div></div>
@@ -57,8 +71,19 @@ function calc() {
 }
 
 function result() {
-  const x = get(), d = x.diluciones[S.dil], R = S.mode === 'ritmo';
-  const r = calcular(x, { dilucion: S.dil, peso: S.w, valor: R ? S.rate : S.dose, modo: S.mode });
+  const x = get(), E = dl(x), R = S.mode === 'ritmo';
+  const A = dilucionActiva(x, E);
+  if (A.personalizada) {
+    const m = (c, k, t) => { $(k).textContent = c === 'invalido' ? t : ''; $(k).className = 'msg' + (c === 'invalido' ? ' s' : ''); };
+    m(A.campos.cant, 'dcm', 'Introduce una cantidad válida.'); m(A.campos.vol, 'dvm', 'Introduce un volumen válido.');
+  }
+  if (A.estado === 'incompleto') {
+    S.last = null; $('dm').textContent = ''; $('dm').className = 'msg';
+    $('out').innerHTML = `<div class="res"><div class="k">${R ? 'Dosis administrada' : 'Ritmo de la bomba'}</div><div class="big">— <span>${R ? esc(x.unidadDosis) : 'ml/h'}</span></div><p>Completa la cantidad de fármaco y el volumen de la mezcla.</p></div>`;
+    return;
+  }
+  const d = A.dil;
+  const r = calcular(x, { dilucion: E.dil, dil: d, peso: S.w, valor: R ? S.rate : S.dose, modo: S.mode });
   const U = r.unidad, u = x.unidadDosis, pu = U.base + '/h', c = r.c, mx = r.maxHabitual;
   const min = x.rangoHabitual.min, duro = x.limiteDuro.max;
   const { dosis: dose, mlh, porHora: perH } = r, w = r.peso?.kg;
@@ -88,7 +113,7 @@ function result() {
     : `<li>Dosis horaria: ${f(dose, 3)} ${esc(u)}${U.porKg ? ` × ${f(w, 1)} kg` : ''}${U.porMin ? ' × 60 min' : ''} = <code>${f(perH, 2)} ${esc(pu)}</code></li>
       <li>Ritmo: ${f(perH, 2)} ${esc(pu)} ÷ ${f(c, 3)} ${esc(U.base)}/ml = <code>${f(mlh, dp)} ml/h</code></li>`;
 
-  const ins = instruccion(x, S.pres, S.dil, rate);
+  const ins = E.pres === null ? { error: 'Elige la presentación para ver cómo se prepara.' } : instruccion(x, E.pres, d, rate);
   const prepHtml = ins.error ? `<p class="v">${esc(ins.error)}</p>`
     : `<p class="v">${esc(ins.orden)}</p>${ins.nota ? `<p>${esc(ins.nota)}</p>` : ''}${ins.pie ? `<p class="fn">${esc(ins.pie)}</p>` : ''}`;
   const how = `<div class="prep"><h3>Instrucción para enfermería</h3>${prepHtml}</div>
@@ -340,7 +365,7 @@ function enlazar() {
   });
   $('list').addEventListener('click', e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
-    if (b.dataset.id !== S.drug) { S.drug = b.dataset.id; S.pres = 0; S.dil = 0; S.dose = ''; S.rate = ''; S.mode = 'dosis'; S.ok = false; }
+    if (b.dataset.id !== S.drug) { S.drug = b.dataset.id; S.dl = null; S.dose = ''; S.rate = ''; S.mode = 'dosis'; S.ok = false; }
     list(); calc(); view('calc');
     const i = $('nNa') && !$('nNa').value ? $('nNa') : $('w') && !$('w').value ? $('w') : $('val');
     if (i) i.focus({ preventScroll: true });
@@ -356,16 +381,19 @@ function enlazar() {
     if (m && mod) { naRead(); S.na[m.dataset.k] = m.dataset.v; modNa(); return; }
     if (e.target.id === 'clear' && mod) { S.na = naInit(); S.w = ''; modNa(); $('nNa').focus(); return; }
     const b = e.target.closest('[data-dil]');
-    if (b) { S.dil = +b.dataset.dil; S.ok = false; calc(); return; }
+    if (b) { S.dl = { ...dilucionInicial(get(), +b.dataset.dil), drug: S.drug }; S.ok = false; calc(); return; }
+    const dm = e.target.closest('[data-dm]');
+    if (dm) { const x = get(); S.dl = { ...cambiarModoDilucion(dl(x), x, dm.dataset.dm), drug: x.id }; S.ok = false; calc(); if (dm.dataset.dm === 'personal') $('dc').focus(); return; }
     const id = e.target.id;
     if (id === 'conf') { S.ok = true; result(); }
-    if (id === 'clear') { S.w = ''; S.dose = ''; S.rate = ''; S.mode = 'dosis'; S.pres = 0; S.dil = 0; S.ok = false; calc(); ($('w') || $('val')).focus(); }
+    if (id === 'clear') { S.w = ''; S.dose = ''; S.rate = ''; S.mode = 'dosis'; S.dl = null; S.ok = false; calc(); ($('w') || $('val')).focus(); }
     if (id === 'back') { view('pick'); buscar(false); }
   });
   $('calc').addEventListener('change', e => {
     if (S.drug === 'qpa') { if (e.target.id === 'qf' || e.target.id === 'qu') qpaEvento(e); return; }
     if (get().modulo) { naRead(); if (e.target.id === 'uNa') { modNa(); $('uNa').focus(); } else naOut(); return; }
-    if (e.target.id === 'pres') { S.pres = +e.target.value; result(); }
+    if (e.target.id === 'pres') { S.dl.pres = e.target.value === '' ? null : +e.target.value; result(); }
+    if (e.target.id === 'dd') { S.dl.diluyente = e.target.value; result(); }
     if (e.target.id === 'mode') {
       const L = S.last; S.mode = e.target.value; S.ok = false;
       if (L) { if (S.mode === 'ritmo') S.rate = fmtCampo(L.mlh, 2); else S.dose = fmtCampo(L.dose, 3); }
@@ -377,6 +405,7 @@ function enlazar() {
     if (get().modulo) { naRead(); naOut(); return; }
     if (e.target.id === 'w') S.w = e.target.value;
     else if (e.target.id === 'val') { if (S.mode === 'ritmo') S.rate = e.target.value; else S.dose = e.target.value; }
+    else if ((e.target.id === 'dc' || e.target.id === 'dv') && S.dl?.modo === 'personal') { S.dl[e.target.id === 'dc' ? 'cant' : 'vol'] = e.target.value; }
     else return;
     S.ok = false; result();
   });
