@@ -1,0 +1,155 @@
+/* Simple Infussion · Motor de cálculo de perfusiones
+   Funciones puras: no tocan la página ni guardan estado. Se prueban en pruebas/. */
+
+export const MASA = { mcg: 1, mg: 1000, g: 1e6 };
+export const PESO_MAX = 350;          // por encima, peso inválido
+export const PESO_RARO = [30, 200];   // fuera de este rango, aviso
+
+/* ---------- Números y formato (es-ES) ---------- */
+
+/** Lee un número escrito con coma o punto decimal. Devuelve NaN si no es un número positivo bien formado. */
+export function num(s) {
+  const t = String(s ?? '').trim().replace(',', '.');
+  return /^\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN;
+}
+
+/** Número con coma decimal, separador de miles y como máximo d decimales. */
+export const fmt = (n, d = 2) => n.toLocaleString('es-ES', { maximumFractionDigits: d });
+
+/** Igual que fmt pero sin separador de miles, para devolver un valor a un campo de texto. */
+export const fmtCampo = (n, d) => n.toLocaleString('es-ES', { maximumFractionDigits: d, useGrouping: false });
+
+/* ---------- Unidades ---------- */
+
+/** Descompone una unidad de dosis: "mcg/kg/min" → { base: 'mcg', porKg: true, porMin: true }. */
+export function leerUnidad(u) {
+  const p = u.split('/');
+  return { base: p[0], porKg: p.includes('kg'), porMin: p[p.length - 1] === 'min' };
+}
+
+/** Factor para pasar de una unidad a otra (solo masa: mcg, mg, g). Unidades iguales → 1; incompatibles → NaN. */
+export function convertir(de, a) {
+  if (de === a) return 1;
+  return MASA[de] && MASA[a] ? MASA[de] / MASA[a] : NaN;
+}
+
+/** Concentración de una dilución en la unidad base de la dosis, por ml. */
+export function concentracion(dil, base) {
+  return dil.cantidad * convertir(dil.unidad, base) / dil.volumenFinal_ml;
+}
+
+/* ---------- Peso ---------- */
+
+/** Clasifica el peso escrito: vacio · invalido · raro · ok. */
+export function validarPeso(texto) {
+  if (String(texto ?? '').trim() === '') return { estado: 'vacio', kg: NaN };
+  const kg = num(texto);
+  if (isNaN(kg) || kg <= 0 || kg > PESO_MAX) return { estado: 'invalido', kg: NaN };
+  if (kg < PESO_RARO[0] || kg > PESO_RARO[1]) return { estado: 'raro', kg };
+  return { estado: 'ok', kg };
+}
+
+/* ---------- Cálculo principal ---------- */
+
+/**
+ * Calcula el ritmo (modo 'dosis') o la dosis administrada (modo 'ritmo').
+ * @param farmaco  entrada de la biblioteca
+ * @param e        { dilucion: índice, peso: texto, valor: texto, modo: 'dosis' | 'ritmo' }
+ * @returns {
+ *   estado: 'incompleto' | 'ok' | 'fueraRango' | 'limite',
+ *   peso: resultado de validarPeso (o null si la unidad no va por kg),
+ *   valor: 'vacio' | 'invalido' | 'ok',
+ *   rango: 'ok' | 'fuera' | 'limite' (de la dosis, aunque falte el peso en modo dosis),
+ *   c, dosis, mlh, porHora, maxHabitual, unidad
+ * }
+ * 'limite' en modo dosis bloquea el cálculo; en modo ritmo informa de que la dosis resultante lo supera.
+ */
+export function calcular(farmaco, e) {
+  const dil = farmaco.diluciones[e.dilucion];
+  const U = leerUnidad(farmaco.unidadDosis);
+  const R = e.modo === 'ritmo';
+  const c = concentracion(dil, U.base);
+  const maxHabitual = dil.maximoHabitual ?? farmaco.rangoHabitual.max;
+  const min = farmaco.rangoHabitual.min;
+  const duro = farmaco.limiteDuro.max;
+  const k60 = U.porMin ? 60 : 1;
+
+  const r = { estado: 'ok', rango: 'ok', peso: null, valor: 'ok', c, dosis: NaN, mlh: NaN, porHora: NaN, maxHabitual, unidad: U };
+
+  let w = 1;
+  if (U.porKg) {
+    r.peso = validarPeso(e.peso);
+    w = r.peso.kg;
+    if (r.peso.estado === 'vacio' || r.peso.estado === 'invalido') r.estado = 'incompleto';
+  }
+
+  const texto = String(e.valor ?? '');
+  const v = num(texto);
+  if (texto.trim() === '') { r.valor = 'vacio'; r.estado = 'incompleto'; }
+  else if (isNaN(v) || v <= 0) { r.valor = 'invalido'; r.estado = 'incompleto'; }
+
+  if (r.valor === 'ok') {
+    if (R) { r.mlh = v; r.porHora = v * c; r.dosis = r.porHora / (w * k60); }
+    else { r.dosis = v; r.porHora = v * w * k60; r.mlh = r.porHora / c; }
+    // En modo dosis la dosis se conoce aunque falte el peso, así que los límites se comprueban igualmente.
+    if (r.estado !== 'incompleto' || !R) {
+      if (r.dosis > duro) { r.rango = 'limite'; r.estado = 'limite'; }
+      else if (r.dosis > maxHabitual || r.dosis < min) { r.rango = 'fuera'; if (r.estado !== 'incompleto') r.estado = 'fueraRango'; }
+    }
+  }
+  return r;
+}
+
+/** Tramo de efecto según la dosis (p. ej. dopamina). Devuelve el índice o -1. */
+export function tramoActivo(farmaco, dosis) {
+  const tr = farmaco.efecto?.tramos;
+  if (!tr || !isFinite(dosis)) return -1;
+  return tr.findIndex(t => t.hasta === null || dosis < t.hasta);
+}
+
+/* ---------- Instrucción verbal para enfermería ---------- */
+
+const DILUYENTE = { 'SG 5 %': 'suero glucosado al 5 %', 'SF 0,9 %': 'suero fisiológico' };
+const NUMEROS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
+const GENERO = { ampolla: { uno: 'una', plural: 'ampollas', medio: 'media' }, vial: { uno: 'un', plural: 'viales', medio: 'medio' } };
+
+function envases(k, forma) {
+  const g = GENERO[forma];
+  if (k === 1) return `${g.uno} ${forma}`;
+  return `${k <= 10 ? NUMEROS[k] : k} ${g.plural}`;
+}
+
+/**
+ * Texto de preparación. Texto plano (la interfaz lo escapa).
+ * @param ritmo texto ya formateado del ritmo, o null si aún no debe mostrarse
+ * @returns { error } o { orden, nota, pie, volumenFarmaco_ml }
+ */
+export function instruccion(farmaco, iPres, iDil, ritmo) {
+  const p = farmaco.presentaciones[iPres], d = farmaco.diluciones[iDil], g = GENERO[p.forma];
+  const ml = d.cantidad * convertir(d.unidad, p.unidad) / p.concentracion;
+  const n = ml / p.volumenEnvase_ml;
+  const total = p.concentracion * p.volumenEnvase_ml;
+  const envase = farmaco.presentaciones.length > 1
+    ? `${fmt(total, 2)} ${p.unidad}/${fmt(p.volumenEnvase_ml)} ml`
+    : `${fmt(total, 2)} ${p.unidad}`;
+  if (ml > d.volumenFinal_ml) {
+    return { error: `Con esta presentación no se puede preparar: el volumen de fármaco (${fmt(ml, 2)} ml) supera el volumen final (${fmt(d.volumenFinal_ml)} ml).` };
+  }
+  const NOMBRE = farmaco.nombre.toUpperCase();
+  const k = Math.floor(n + 1e-9), fr = n - k, igual = (a, b) => Math.abs(a - b) < 1e-9;
+  let que;
+  if (igual(fr, 0)) que = `${envases(k, p.forma)} de ${NOMBRE} de ${envase}`;
+  else if (igual(fr, .5)) que = `${k === 0 ? `${g.medio} ${p.forma}` : `${envases(k, p.forma)} y ${g.medio}`} de ${NOMBRE} de ${envase}`;
+  else if (k === 0) que = `${fmt(ml, 2)} ml de ${g.uno} ${p.forma} de ${NOMBRE} de ${envase}`;
+  else que = `${envases(k, p.forma)} y ${fmt(ml - k * p.volumenEnvase_ml, 2)} ml de otra de ${NOMBRE} de ${envase}`;
+  const suero = DILUYENTE[d.diluyente] || d.diluyente;
+  const empieza = ritmo ? ` y empieza a ${ritmo} ml/h` : '';
+  if (d.envase === 'jeringa') {
+    return { orden: `Carga ${que} en una jeringa de ${fmt(d.volumenFinal_ml)} ml, completa con ${suero} hasta ${fmt(d.volumenFinal_ml)} ml${empieza}.`, nota: d.nota || null, pie: null, volumenFarmaco_ml: ml };
+  }
+  return { orden: `Carga ${que} en un ${suero} de ${fmt(d.volumenFinal_ml)} ml${empieza}.`, nota: d.nota || null, pie: `(sacar ${fmt(ml, 2)} ml del suero al empezar)`, volumenFarmaco_ml: ml };
+}
+
+/** Texto del desplegable de presentaciones. */
+export const etiquetaPresentacion = p =>
+  `${fmt(p.concentracion, 2)} ${p.unidad}/ml · ${p.forma} de ${fmt(p.volumenEnvase_ml)} ml (${fmt(p.concentracion * p.volumenEnvase_ml, 2)} ${p.unidad})`;

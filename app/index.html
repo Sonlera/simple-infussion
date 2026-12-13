@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simple Infussion</title>
+<meta name="claude:search" content="Prototipo de una calculadora de perfusiones intravenosas para adultos. Se elige un fármaco, su presentación, la dilución, el peso y la dosis, y la página calcula el ritmo de la bomba en ml/h, da la instrucción de preparación para enfermería, permite calcular al revés la dosis que recibe el paciente a partir de los ml/h, incluye un módulo de corrección de la hiponatremia, una página de pruebas automáticas del cálculo y funciona sin conexión una vez instalada, muestra cómo se ha calculado y avisa si la dosis se sale del rango. Diseño sobrio con cabecera azul marino, tipografía grande y tarjetas de resultado. También llamada calculadora de bombas de infusión o de ritmos de perfusión.">
+<meta name="theme-color" content="#1f2555">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Infussion">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body class="v-pick">
+<header class="top"><div class="wrap"><div class="logo">Simple Infussion</div><span>Calculadora de perfusiones IV · adultos</span></div></header>
+<div class="beta"><div class="wrap">Prototipo de diseño con datos de ejemplo sin verificar. <b>No usar en la práctica clínica.</b></div></div>
+
+<div class="upd" id="upd" hidden><div class="wrap"><span>Hay una versión nueva de Simple Infussion.</span><button type="button" id="updb">Actualizar</button></div></div>
+
+<main class="wrap">
+  <section id="pick">
+    <h1>¿Qué perfusión vas a preparar?</h1>
+    <p class="lead">Elige el fármaco, comprueba la dilución e introduce la dosis prescrita. El ritmo de la bomba aparece al momento, con el cálculo a la vista.</p>
+    <label for="q">Buscar fármaco</label>
+    <input id="q" type="search" placeholder="Nombre genérico o comercial" autocomplete="off">
+    <div id="list" role="list"></div>
+  </section>
+  <section id="calc" aria-live="polite"></section>
+</main>
+
+<footer><div class="wrap"><span><span id="lib"></span><span id="offline"></span> · <a href="pruebas/index.html" style="color:inherit">Pruebas del cálculo</a></span><span>Herramienta de apoyo. No sustituye el juicio clínico ni la doble verificación.</span></div></footer>
+
+<div class="ov" id="ov" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="ovt">
+    <h2 id="ovt">Antes de empezar</h2>
+    <p>Simple Infussion es una herramienta de apoyo al cálculo. No sustituye el juicio clínico, la prescripción ni la doble verificación de la preparación y del ritmo de la bomba.</p>
+    <p>Este prototipo usa <b>datos de ejemplo sin verificar</b>: presentaciones, diluciones y límites pueden no ser correctos.</p>
+    <button id="ok" type="button">Entendido</button>
+  </div>
+</div>
+
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>

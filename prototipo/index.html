@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simple Infussion</title>
+<meta name="claude:search" content="Prototipo de una calculadora de perfusiones intravenosas para adultos. Se elige un fármaco, su presentación, la dilución, el peso y la dosis, y la página calcula el ritmo de la bomba en ml/h, da la instrucción de preparación para enfermería, permite calcular al revés la dosis que recibe el paciente a partir de los ml/h, incluye un módulo de corrección de la hiponatremia, muestra cómo se ha calculado y avisa si la dosis se sale del rango. Diseño sobrio con cabecera azul marino, tipografía grande y tarjetas de resultado. También llamada calculadora de bombas de infusión o de ritmos de perfusión.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1029);--ink:light-dark(#1f2555,#e7e9f7);--mut:light-dark(#5b6190,#a4a9cf);
+--line:light-dark(#c9cce0,#2d3463);--soft:light-dark(#f3f4fa,#151a3e);--navy:#1f2555;--sel:light-dark(#1f2555,#e7e9f7);--selink:light-dark(#ffffff,#141838);
+--warnb:light-dark(#fff3dc,#33260a);--warn:light-dark(#7a4300,#ffc56a);--stopb:light-dark(#fde7e9,#3a0f15);--stop:light-dark(#9b1020,#ff9aa4);
+--okb:light-dark(#1f2555,#e7e9f7);--okink:light-dark(#ffffff,#141838)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;font-weight:800;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,5vw,40px)}
+h2{font-size:clamp(24px,4vw,32px)}
+h3{font-size:14px;font-weight:600;margin:0 0 8px;color:var(--mut)}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+.top{background:var(--navy);color:#fff;border-bottom:1px solid #2d3463}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:56px}
+.logo{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:20px;letter-spacing:-.01em}
+@media(max-width:480px){.top span{display:none}}
+.top span{opacity:.75;font-size:14px;border-left:1px solid #ffffff55;padding-left:14px}
+.beta{border-bottom:1px solid var(--line);font-size:14px;padding:8px 0}
+.beta b{font-weight:600;text-decoration:underline}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-block:28px 48px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px}}
+.lead{color:var(--mut);margin:10px 0 22px;max-width:52ch}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 6px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:11px 12px;width:100%;min-height:46px}
+input:focus-visible,button:focus-visible{outline:3px solid #5b6cff;outline-offset:2px}
+#list{display:grid;gap:6px;margin-top:12px}
+.drug{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:10px 12px;min-height:48px;cursor:pointer}
+.drug small{display:block;color:var(--mut);font-size:13px}
+.drug[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.drug[aria-pressed=true] small{color:inherit;opacity:.8}
+.risk{font-size:12px;font-weight:700;color:var(--stop);border:1px solid currentColor;border-radius:3px;padding:1px 6px;white-space:nowrap}
+.drug[aria-pressed=true] .risk{color:inherit}
+.none{color:var(--mut);font-size:14px;padding:8px 0}
+#calc{border-top:4px solid var(--navy)}
+@media(min-width:860px){#calc{border-top:0;border-left:1px solid var(--line);padding-left:48px}}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 4px}
+.pres{color:var(--mut);margin:0 0 14px;font-size:15px}
+.notes{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:6px}
+.notes li{background:var(--soft);border-left:3px solid var(--mut);padding:8px 12px;font-size:14px}
+.step{margin-bottom:20px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:9px 14px;min-height:44px;cursor:pointer;text-align:left}
+.seg button small{display:block;font-size:13px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.seg button[aria-pressed=true] small{color:inherit;opacity:.8}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.unit{display:flex;align-items:stretch}
+.unit input{border-radius:3px 0 0 3px;font-size:20px;font-weight:600}
+.unit b{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-left:0;border-radius:0 3px 3px 0;background:var(--soft);font-size:16px;white-space:nowrap}
+.msg{font-size:14px;margin-top:6px}
+.msg.w{color:var(--warn)}.msg.s{color:var(--stop)}
+.res{border-radius:4px;padding:20px 22px;margin:6px 0 16px;background:var(--soft)}
+.res.ok{background:var(--okb);color:var(--okink)}
+.res.w{background:var(--warnb);color:var(--warn)}
+.res.s{background:var(--stopb);color:var(--stop)}
+.res .k{font-size:14px;font-weight:600;opacity:.85}
+.big{font-size:clamp(48px,11vw,76px);letter-spacing:-.02em;margin:4px 0 2px}
+.big span{font-size:.4em;font-weight:700;margin-left:6px}
+.res p{margin:6px 0 0;font-size:15px}
+.res button{margin-top:12px;font:inherit;font-weight:600;font-size:15px;color:#fff;background:#7a4300;border:0;border-radius:3px;padding:10px 16px;min-height:44px;cursor:pointer}
+.how{border:1px solid var(--line);border-radius:3px;padding:14px 16px;margin-bottom:12px}
+.how ol{margin:0;padding-left:20px;font-size:15px}
+.how li{margin:4px 0}
+.how code{font:inherit;font-weight:600}
+.prep{background:var(--soft);border-radius:3px;padding:14px 16px;font-size:15px}
+.empty{color:var(--mut);padding:40px 0}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.bar button{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:9px 14px;min-height:44px;cursor:pointer}
+.bar button:hover{background:var(--soft)}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:10px 12px;min-height:46px;width:100%}
+select:focus-visible{outline:3px solid #5b6cff;outline-offset:2px}
+.prep p{margin:0 0 6px}.prep p:last-child{margin:0}
+.prep .v{font-size:17px;font-weight:600}
+.fx{font-size:15px;margin:0 0 16px;max-width:65ch}
+.tiers{display:grid;gap:4px;margin:-6px 0 16px}
+.tiers div{border:1px solid var(--line);border-radius:3px;padding:6px 8px;font-size:13px}
+.tiers b{display:block;font-size:14px}
+.tiers .on{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+@media(max-width:480px){.tiers{grid-template-columns:minmax(0,1fr)!important}.tiers div{display:flex;justify-content:space-between;gap:8px}}
+.unit select{width:auto;flex:none;border-left:0;border-radius:0 3px 3px 0;background:var(--soft);font-weight:600;padding-right:8px}
+.chk{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:400;min-height:40px;margin:0;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--navy)}
+.chks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.plan{border:1px solid var(--line);border-radius:3px;padding:14px 16px;margin-top:12px}
+.plan h3{margin-top:12px}.plan h3:first-child{margin-top:0}
+.plan ul{margin:0;padding-left:20px;font-size:15px}.plan li{margin:4px 0}
+.plan b{font-weight:600}
+.src{font-size:13px;color:var(--mut);margin-top:14px}
+.src a{color:inherit}
+.fu{border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+.prep .fn{font-size:14px;font-style:italic;font-weight:400;color:var(--mut)}
+@media(max-width:859px){body.v-pick #calc{display:none}body.v-calc #pick{display:none}#calc{border-top:0}}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:16px 0 28px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+.ov{position:fixed;inset:0;background:#0d1029cc;display:grid;place-items:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.box{background:var(--bg);color:var(--ink);max-width:520px;border-radius:4px;padding:24px;border-top:6px solid var(--navy)}
+.box h2{font-size:24px;margin-bottom:10px}
+.box p{margin:0 0 10px;font-size:15px}
+.box button{font:inherit;font-weight:600;color:#fff;background:var(--navy);border:0;border-radius:3px;padding:12px 18px;min-height:46px;width:100%;margin-top:8px;cursor:pointer}
+:root[data-theme=dark] .box button{border:1px solid #4a5290}
+</style>
+</head>
+<body class="v-pick">
+<header class="top"><div class="wrap"><div class="logo">Simple Infussion</div><span>Calculadora de perfusiones IV · adultos</span></div></header>
+<div class="beta"><div class="wrap">Prototipo de diseño con datos de ejemplo sin verificar. <b>No usar en la práctica clínica.</b></div></div>
+
+<main class="wrap">
+  <section id="pick">
+    <h1>¿Qué perfusión vas a preparar?</h1>
+    <p class="lead">Elige el fármaco, comprueba la dilución e introduce la dosis prescrita. El ritmo de la bomba aparece al momento, con el cálculo a la vista.</p>
+    <label for="q">Buscar fármaco</label>
+    <input id="q" type="search" placeholder="Nombre genérico o comercial" autocomplete="off">
+    <div id="list" role="list"></div>
+  </section>
+  <section id="calc" aria-live="polite"></section>
+</main>
+
+<footer><div class="wrap"><span id="lib"></span><span>Herramienta de apoyo. No sustituye el juicio clínico ni la doble verificación.</span></div></footer>
+
+<div class="ov" id="ov" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="ovt">
+    <h2 id="ovt">Antes de empezar</h2>
+    <p>Simple Infussion es una herramienta de apoyo al cálculo. No sustituye el juicio clínico, la prescripción ni la doble verificación de la preparación y del ritmo de la bomba.</p>
+    <p>Este prototipo usa <b>datos de ejemplo sin verificar</b>: presentaciones, diluciones y límites pueden no ser correctos.</p>
+    <button id="ok" type="button">Entendido</button>
+  </div>
+</div>
+
+<script>
+{
+const LIB={nombre:'Perfil de ejemplo',version:'0.4',fecha:'11/12/2026'};
+/* p: presentaciones {c: concentración por ml, u: unidad, v: ml por envase, f: forma} · d: diluciones */
+const D=[
+ {id:'nora',n:'Noradrenalina',a:'noradrenalina norepinefrina',r:1,u:'mcg/kg/min',min:.05,max:1,hard:3,
+  p:[{c:1,u:'mg',v:10,f:'ampolla'},{c:1,u:'mg',v:4,f:'ampolla'},{c:.5,u:'mg',v:10,f:'ampolla'}],
+  w:['Vía central preferente.','Comprobar si la dosis se expresa como base o como tartrato.'],
+  fx:{t:'Agonista alfa-1 potente con efecto beta-1 moderado: eleva la presión arterial por vasoconstricción, con poco efecto sobre la frecuencia cardiaca.'},
+  d:[{n:'Estándar',amt:10,u:'mg',vol:100,sol:'SG 5 %'},{n:'Concentrada',amt:20,u:'mg',vol:100,sol:'SG 5 %'}]},
+ {id:'dobu',n:'Dobutamina',a:'dobutamina',r:1,u:'mcg/kg/min',min:2,max:20,hard:40,
+  p:[{c:12.5,u:'mg',v:20,f:'vial'}],w:[],
+  fx:{t:'Agonista beta-1 predominante: aumenta la contractilidad con menor efecto sobre la frecuencia cardiaca. Sus efectos beta-2 y alfa-1 son leves y tienden a compensarse, por lo que la presión arterial puede mantenerse o bajar. Vigilar taquicardia y arritmias.'},
+  d:[{n:'Estándar',amt:250,u:'mg',vol:250,sol:'SG 5 %'},{n:'Concentrada',amt:500,u:'mg',vol:250,sol:'SG 5 %'}]},
+ {id:'dopa',n:'Dopamina',a:'dopamina',r:1,u:'mcg/kg/min',min:1,max:20,hard:30,
+  p:[{c:40,u:'mg',v:5,f:'ampolla'}],w:['Vía central preferente.'],
+  fx:{t:'Efecto dependiente de la dosis: a dosis bajas predomina el efecto dopaminérgico; a dosis intermedias, el beta-1 (inotropo y cronotropo), y a dosis altas, el alfa-1 (vasoconstricción). Los umbrales son orientativos y varían entre pacientes.',
+   tr:[{max:3,n:'Dopaminérgico',r:'< 3'},{max:10,n:'Beta-1',r:'3–10'},{max:Infinity,n:'Alfa-1',r:'> 10'}]},
+  d:[{n:'Estándar',amt:400,u:'mg',vol:250,sol:'SG 5 %'}]},
+ {id:'ntg',n:'Nitroglicerina',a:'nitroglicerina solinitrina ntg',r:0,u:'mcg/min',min:5,max:200,hard:400,
+  p:[{c:5,u:'mg',v:10,f:'ampolla'}],w:['Envase y equipo sin PVC.'],
+  d:[{n:'Estándar',amt:50,u:'mg',vol:250,sol:'SG 5 %'}]},
+ {id:'iso',n:'Isoprenalina',a:'isoprenalina isoproterenol aleudrina',r:1,u:'mcg/min',min:1,max:10,hard:20,
+  p:[{c:.2,u:'mg',v:1,f:'ampolla'}],w:[],
+  d:[{n:'Estándar',amt:1,u:'mg',vol:250,sol:'SG 5 %'}]},
+ {id:'amio',n:'Amiodarona',a:'amiodarona trangorex',r:1,u:'mg/h',min:25,max:60,hard:100,
+  p:[{c:50,u:'mg',v:3,f:'ampolla'}],w:['Diluir solo en SG 5 %.','Concentraciones por encima de 2 mg/ml, por vía central.'],
+  d:[{n:'Mantenimiento 24 h',amt:900,u:'mg',vol:500,sol:'SG 5 %'}]},
+ {id:'ins',n:'Insulina rápida',a:'insulina regular actrapid humulina',r:1,u:'UI/h',min:.5,max:10,hard:20,
+  p:[{c:100,u:'UI',v:10,f:'vial'}],w:['Purgar el equipo antes de conectar.','Control horario de glucemia capilar.'],
+  d:[{n:'Estándar',amt:100,u:'UI',vol:100,sol:'SF 0,9 %'}]},
+ {id:'kcl',n:'Cloruro potásico',a:'cloruro potasico kcl potasio clk',r:1,u:'mEq/h',min:0,max:10,hard:20,
+  p:[{c:2,u:'mEq',v:10,f:'ampolla'}],w:['Nunca en bolo.','Por encima de 10 mEq/h: vía central y monitorización ECG.'],
+  d:[{n:'Periférica',amt:20,u:'mEq',vol:500,sol:'SF 0,9 %'},{n:'Central',amt:40,u:'mEq',vol:100,sol:'SF 0,9 %',max:20,note:'Solo por vía central.'}]},
+ {id:'na',mod:'na',n:'Hiponatremia',a:'sodio hiponatremia natremia hipertonico ssh iones',u:'Iones · corrección de sodio',r:0},
+ {id:'furo',n:'Furosemida',a:'furosemida seguril',r:0,u:'mg/h',min:5,max:40,hard:240,
+  p:[{c:10,u:'mg',v:2,f:'ampolla'},{c:10,u:'mg',v:25,f:'ampolla'}],w:['Proteger de la luz.'],
+  d:[{n:'Estándar',amt:100,u:'mg',vol:100,sol:'SF 0,9 %'}]},
+ {id:'morf',n:'Morfina',a:'morfina cloruro morfico',r:1,u:'mg/h',min:.5,max:5,hard:15,
+  p:[{c:10,u:'mg',v:1,f:'ampolla'},{c:20,u:'mg',v:1,f:'ampolla'}],w:['Vigilar nivel de conciencia y frecuencia respiratoria.'],
+  d:[{n:'Jeringa 50 ml',amt:50,u:'mg',vol:50,sol:'SF 0,9 %',env:'jeringa'}]},
+ {id:'flum',n:'Flumazenilo',a:'flumazenilo anexate',r:0,u:'mg/h',min:.1,max:.4,hard:1,
+  p:[{c:.1,u:'mg',v:5,f:'ampolla'}],w:[],
+  d:[{n:'Estándar',amt:2,u:'mg',vol:100,sol:'SG 5 %'}]}
+];
+const MASS={mcg:1,mg:1000,g:1e6};
+const PL={ampolla:'ampollas',vial:'viales'};
+const S={drug:'nora',pres:0,dil:0,w:'70',dose:'0,1',rate:'',mode:'dose',ok:false,last:null};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(n,d=2)=>n.toLocaleString('es-ES',{maximumFractionDigits:d});
+const fi=(n,d)=>n.toLocaleString('es-ES',{maximumFractionDigits:d,useGrouping:false});
+const num=s=>{const t=String(s).trim().replace(',','.');return /^\d*\.?\d+$/.test(t)?parseFloat(t):NaN};
+const parseU=u=>{const p=u.split('/');return {a:p[0],kg:p.includes('kg'),min:p[p.length-1]==='min'}};
+const conv=(from,to)=>from===to?1:(MASS[from]&&MASS[to]?MASS[from]/MASS[to]:NaN);
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const get=()=>D.find(x=>x.id===S.drug);
+const wide=()=>matchMedia('(min-width:860px)').matches;
+const presLabel=p=>`${f(p.c,2)} ${p.u}/ml · ${p.f} de ${f(p.v)} ml (${f(p.c*p.v,2)} ${p.u})`;
+const view=v=>{document.body.className='v-'+v;if(!wide())scrollTo(0,0)};
+
+function list(){
+  const q=norm($('q').value.trim());
+  const r=D.filter(x=>!q||norm(x.n+' '+x.a).includes(q));
+  $('list').innerHTML=r.length?r.map(x=>`<button class="drug" role="listitem" data-id="${x.id}" aria-pressed="${x.id===S.drug}"><span>${esc(x.n)}<small>${esc(x.u)}</small></span>${x.r?'<span class="risk">Alto riesgo</span>':''}</button>`).join(''):'<p class="none">Ningún fármaco coincide con la búsqueda.</p>';
+}
+
+/* Instrucción verbal para enfermería según presentación, dilución y ritmo */
+const SOL={'SG 5 %':'suero glucosado al 5 %','SF 0,9 %':'suero fisiológico'};
+const NUM=['','una','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez'];
+const G={ampolla:{one:'una',pl:'ampollas',half:'media'},vial:{one:'un',pl:'viales',half:'medio'}};
+function units(k,form){const g=G[form];if(k===1)return `${g.one} ${form}`;return `${k<=10?NUM[k]:k} ${g.pl}`}
+function prep(x,rate){
+  const p=x.p[S.pres],d=x.d[S.dil],g=G[p.f];
+  const dv=d.amt*conv(d.u,p.u)/p.c, n=dv/p.v, per=x.p.length>1?`${f(p.c*p.v,2)} ${p.u}/${f(p.v)} ml`:`${f(p.c*p.v,2)} ${p.u}`;
+  if(dv>d.vol) return `<p class="v">Con esta presentación no se puede preparar: el volumen de fármaco (${f(dv,2)} ml) supera el volumen final (${f(d.vol)} ml).</p>`;
+  const k=Math.floor(n+1e-9), fr=n-k, near=(a,b)=>Math.abs(a-b)<1e-9;
+  let what;
+  if(near(fr,0)) what=`${units(k,p.f)} de ${esc(x.n.toUpperCase())} de ${per}`;
+  else if(near(fr,.5)) what=`${k===0?`${g.half} ${p.f}`:`${units(k,p.f)} y ${g.half}`} de ${esc(x.n.toUpperCase())} de ${per}`;
+  else if(k===0) what=`${f(dv,2)} ml de ${g.one==='un'?'un':'una'} ${p.f} de ${esc(x.n.toUpperCase())} de ${per}`;
+  else what=`${units(k,p.f)} y ${f(dv-k*p.v,2)} ml de otra de ${esc(x.n.toUpperCase())} de ${per}`;
+  const sol=SOL[d.sol]||d.sol, go=rate?` y empieza a ${rate} ml/h`:'';
+  if(d.env==='jeringa') return `<p class="v">Carga ${what} en una jeringa de ${f(d.vol)} ml, completa con ${esc(sol)} hasta ${f(d.vol)} ml${go}.</p>${d.note?`<p>${esc(d.note)}</p>`:''}`;
+  return `<p class="v">Carga ${what} en un ${esc(sol)} de ${f(d.vol)} ml${go}.</p>${d.note?`<p>${esc(d.note)}</p>`:''}<p class="fn">(sacar ${f(dv,2)} ml del suero al empezar)</p>`;
+}
+
+/* ===== Módulo hiponatremia · Fuente: Schwarz C et al. Wien Klin Wochenschr 2024;136(Suppl 1):1-33 ===== */
+const naInit=()=>({na:'',sx:'0',ac:'c',drop:false,vol:'eu',unk:false,risk:{},ctl:'',nb:'1',una:'',uk:''});
+S.na=naInit();
+const RISK=[['mal','Malnutrición'],['alc','Alcohol o hepatopatía'],['neo','Neoplasia'],['hk','Hipopotasemia'],['hp','Hipofosfatemia']];
+const SX=[['0','Ninguno o leves','Sin síntomas o solo déficit de atención'],['1','Moderados','Náuseas, confusión nueva, cefalea, mareo, calambres'],['2','Graves','Somnolencia, convulsiones, signos de HTIC; vómitos con otros síntomas graves']];
+const seg=(k,opts)=>`<div class="seg">${opts.map(([v,t,sm])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S.na[k]===v}">${esc(t)}${sm?`<small>${esc(sm)}</small>`:''}</button>`).join('')}</div>`;
+
+function modNa(){
+  const N=S.na;
+  $('calc').innerHTML=`
+  <div class="bar"><button type="button" id="back">← Cambiar fármaco</button><button type="button" id="clear">Limpiar datos</button></div>
+  <div class="head"><h2>HIPONATREMIA</h2></div>
+  <p class="fx">Clasificación, bolo de suero salino hipertónico, objetivos, límites de corrección y plan ante sobrecorrección según el consenso de la Sociedad Austriaca de Nefrología (2024). Las fórmulas que predicen el cambio de sodio no se recomiendan: nunca sustituyen a los controles frecuentes.</p>
+  <div class="step pair">
+    <div><label for="nNa">Sodio actual</label><div class="unit"><input id="nNa" inputmode="decimal" autocomplete="off" value="${esc(N.na)}"><b>mmol/L</b></div><div class="msg" id="nm"></div></div>
+    <div><label for="w">Peso del paciente</label><div class="unit"><input id="w" inputmode="decimal" autocomplete="off" value="${esc(S.w)}"${N.unk?' disabled':''}><b>kg</b></div>
+      <label class="chk"><input type="checkbox" id="unk"${N.unk?' checked':''}> Peso desconocido</label></div>
+  </div>
+  <div class="step"><h3>Síntomas</h3>${seg('sx',SX)}</div>
+  <div class="step"><h3>Evolución</h3>${seg('ac',[['a','Aguda','Menos de 48 h documentadas'],['c','Crónica o desconocida','Más de 48 h o sin datos']])}
+    ${N.ac==='a'?`<label class="chk"><input type="checkbox" id="drop"${N.drop?' checked':''}> Descenso de más de 10 mmol/L en menos de 48 h</label>`:''}</div>
+  <div class="step"><h3>Volemia</h3>${seg('vol',[['hipo','Hipovolemia'],['eu','Euvolemia','SIAD probable'],['hiper','Hipervolemia','IC, cirrosis, ERC']])}
+    ${N.vol==='eu'?`<div class="pair" style="margin-top:12px"><div><label for="una">Na en orina (opcional)</label><div class="unit"><input id="una" inputmode="decimal" autocomplete="off" value="${esc(N.una)}"><b>mmol/L</b></div></div><div><label for="uk">K en orina (opcional)</label><div class="unit"><input id="uk" inputmode="decimal" autocomplete="off" value="${esc(N.uk)}"><b>mmol/L</b></div></div></div>`:''}</div>
+  <div class="step"><h3>Factores de riesgo de síndrome de desmielinización osmótica</h3><div class="chks">${RISK.map(([k,t])=>`<label class="chk"><input type="checkbox" data-rk="${k}"${N.risk[k]?' checked':''}> ${esc(t)}</label>`).join('')}</div>
+    <p class="msg">Na &lt; 105 mmol/L se tiene en cuenta automáticamente.</p></div>
+  <div id="out"></div>
+  <div class="step fu"><h3>Seguimiento tras el bolo</h3>
+    <div class="pair"><div><label for="ctl">Sodio de control</label><div class="unit"><input id="ctl" inputmode="decimal" autocomplete="off" value="${esc(N.ctl)}"><b>mmol/L</b></div></div>
+    <div><label>Bolos administrados</label>${seg('nb',[['1','1'],['2','2'],['3','3']])}</div></div>
+    <div id="fu"></div></div>
+  <p class="src">Fuente: Schwarz C, Lindner G, Windpessl M, Knechtelsdorfer M, Säemann MD. Konsensusempfehlungen zur Diagnose und Therapie der Hyponatriämie der Österreichischen Gesellschaft für Nephrologie 2024. Wien Klin Wochenschr. 2024;136(Suppl 1):1–33. <a href="https://doi.org/10.1007/s00508-024-02325-5">doi:10.1007/s00508-024-02325-5</a> (CC BY 4.0). Pendiente de revisar la corrección publicada en octubre de 2024.</p>`;
+  naOut();
+}
+
+function naRead(){
+  const N=S.na;
+  N.na=$('nNa').value; S.w=$('w').value; N.unk=$('unk').checked;
+  N.drop=$('drop')?$('drop').checked:false;
+  document.querySelectorAll('[data-rk]').forEach(c=>N.risk[c.dataset.rk]=c.checked);
+  N.ctl=$('ctl').value;
+  if($('una')){N.una=$('una').value;N.uk=$('uk').value}
+  $('w').disabled=N.unk;
+}
+
+function naOut(){
+  const N=S.na, na=num(N.na), w=N.unk?NaN:num(S.w), fu=$('fu');
+  $('nm').textContent='';
+  if(isNaN(na)){$('out').innerHTML=`<div class="res"><div class="k">Hiponatremia</div><div class="big">— <span>mmol/L</span></div><p>Introduce el sodio actual.</p></div>`;fu.innerHTML='';return}
+  if(na<90||na>180){$('nm').textContent='Valor fuera de rango: compruébalo.';$('nm').className='msg s';$('out').innerHTML='';fu.innerHTML='';return}
+  if(na>=135){$('out').innerHTML=`<div class="res ok"><div class="k">Natremia ${f(na,1)} mmol/L</div><p>No hay hiponatremia (Na ≥ 135 mmol/L).</p></div>`;fu.innerHTML='';return}
+  const sev=na<125?'profunda':na<130?'moderada':'leve';
+  const sx=+N.sx, acute=N.ac==='a';
+  const high=na<105||RISK.some(([k])=>N.risk[k]);
+  const bolus=sx>=1||(acute&&N.drop);
+  const wOk=!isNaN(w)&&w>0&&w<=350;
+  const vol=N.unk?100:(wOk?Math.min(150,Math.round(2*w)):null);
+  const lim24=high?6:8;
+  const sxT=['sin síntomas o leves','síntomas moderados','síntomas graves'][sx];
+  const cls=`Hiponatremia ${sev} (${f(na,1)} mmol/L) · ${sxT} · ${acute?'aguda':'crónica o de evolución desconocida'}`;
+  let box,instr='';
+  if(bolus){
+    if(vol===null) box=`<div class="res w"><div class="k">Indicado bolo de suero salino hipertónico al 3 %</div><p>${esc(cls)}</p><p>Introduce el peso o marca «Peso desconocido» para calcular el volumen.</p></div>`;
+    else {
+      const rate=vol*6;
+      box=`<div class="res ${sx===2?'s':'w'}"><div class="k">Bolo de suero salino hipertónico al 3 %</div><div class="big">${vol}<span>ml en 10 min</span></div><p>${N.unk?'Peso desconocido: 100 ml':`2 ml/kg × ${f(w,1)} kg${2*w>150?' → máximo 150 ml':''}`} · bomba a ${rate} ml/h durante 10 min</p><p>${esc(cls)}</p></div>`;
+      instr=`<div class="prep"><h3>Instrucción para enfermería</h3><p class="v">Pasa ${vol} ml de suero salino hipertónico al 3 % en 10 minutos (bomba a ${rate} ml/h) y saca sodio a los 10–20 minutos.</p><p class="fn">(si no hay suero hipertónico al 3 % comercial: sacar 27,5 ml de un suero fisiológico de 250 ml y añadir 27,5 ml de cloruro sódico al 20 %)</p></div>`;
+    }
+  } else {
+    box=`<div class="res ok"><div class="k">Sin indicación de suero hipertónico</div><div class="big" style="font-size:clamp(28px,6vw,40px)">Tratamiento etiológico</div><p>${esc(cls)}</p></div>`;
+    if(N.vol==='hipo'&&wOk) instr=`<div class="prep"><h3>Instrucción para enfermería</h3><p class="v">Pasa fluido isotónico a ${Math.round(w)}–${Math.round(1.25*w)} ml/h y saca sodio cada 4–6 horas.</p><p class="fn">(cada 2–3 horas si la diuresis supera 100 ml/h)</p></div>`;
+  }
+  // Etiological
+  let eti;
+  if(N.vol==='hipo') eti=`<li>Fluido isotónico a 1–1,25 ml/kg/h${wOk?` = <b>${Math.round(w)}–${Math.round(1.25*w)} ml/h</b>`:''}.</li><li>Sodio cada 4–6 h; cada 2–3 h si diuresis &gt; 100 ml/h (riesgo de autocorrección).</li>`;
+  else if(N.vol==='hiper') eti=`<li>Restricción hídrica &lt; 1–1,5 L/día; diurético de asa de elección.</li><li>Cirrosis: albúmina IV más eficaz que la restricción; suspender tiazidas y antialdosterónicos.</li><li>Evitar tiazidas en enfermedad renal.</li>`;
+  else {
+    const una=num(N.una), uk=num(N.uk); let fr='';
+    if(!isNaN(una)&&!isNaN(uk)){const r=(una+uk)/na; fr=`<li>Cociente de Furst (Na + K orina) / Na plasma = <b>${f(r,2)}</b> → ${r<0.5?'restricción a <b>1000 ml/día</b>':r<=1?'restricción a <b>500 ml/día</b>':'<b>la restricción sola no basta</b>: valorar urea, tolvaptán (si Na &gt; 125) o empagliflozina'}.</li>`}
+    eti=`<li>SIAD: restricción hídrica guiada por el cociente de Furst (&lt; 0,5: 1000 ml/día; 0,5–1: 500 ml/día; &gt; 1: insuficiente).</li>${fr}<li>Alternativas: urea oral 0,25–0,5 g/kg/día (máx. 90 g/día); tolvaptán solo si Na &gt; 125 mmol/L.</li>`;
+  }
+  const dw=wOk?w:null;
+  const plan=`<div class="plan">
+   <h3>Antes del tratamiento</h3><ul><li>Confirmar la hiponatremia y descartar hiperglucemia.</li></ul>
+   ${bolus?`<h3>Bolo y repeticiones</h3><ul><li>NaCl 3 %, 2 ml/kg (máx. 150 ml; 100 ml si el peso es desconocido) en 10 min; vía periférica válida.</li><li>Control de sodio y clínica a los 10–20 min de cada bolo.</li><li>Repetir si el sodio sube &lt; 4–6 mmol/L y/o no mejoran los síntomas. <b>Máximo 3 dosis.</b></li><li>Bolo más rápido solo ante amenaza vital (apnea, convulsión generalizada).</li></ul>`:''}
+   <h3>Objetivo</h3><ul>${bolus?`<li>Subida aguda de 4–6 mmol/L → <b>Na ${f(na+4,1)}–${f(na+6,1)}</b>${sx===2?', en la primera hora':''}.</li>`:''}${acute?'':`<li>Crónica: subir 6–8 mmol/L en 24 h → <b>Na ${f(na+6,1)}–${f(na+8,1)} a las 24 h</b>.</li>`}</ul>
+   <h3>Límites de corrección</h3><ul>${acute?'<li>Aguda documentada: no precisa límite máximo en las primeras 24–48 h.</li>':`<li>No superar <b>Na ${f(na+8,1)} a las 24 h</b> (+8) ni <b>Na ${f(na+16,1)} a las 48 h</b> (+16).</li>${high?`<li><b>Alto riesgo de desmielinización:</b> considerar un máximo de 4–6 mmol/L en 24 h → <b>Na ${f(na+4,1)}–${f(na+6,1)}</b>.</li>`:''}`}</ul>
+   <h3>Tratamiento etiológico (${N.vol==='hipo'?'hipovolemia':N.vol==='hiper'?'hipervolemia':'euvolemia'})</h3><ul>${eti}</ul>
+   <h3>Monitorización</h3><ul><li>Sintomático con Na &lt; 130: sodio cada 6 h hasta &gt; 135 y otro a las 24 h.</li><li>Riesgo de sobrecorrección (K &lt; 3, Na inicial &lt; 110, Osm orina &lt; 150, vómitos o somnolencia, mujer, IMC bajo, polidipsia o diuresis alta, hipovolemia inicial, ingesta baja de solutos, déficit de cortisol, tiazidas): cada 2–4 h.</li><li>Usar siempre el mismo método (laboratorio o gasometría).</li></ul>
+   <h3>Si hay sobrecorrección${acute?'':` (Na &gt; ${f(na+lim24,1)} en 24 h)`}</h3><ul><li>Suspender todas las medidas que suben el sodio.</li><li>Suero glucosado al 5 %: iniciar a 5 ml/kg/h${dw?` = <b>${Math.min(500,Math.round(5*dw))} ml/h</b>`:''} (máx. 500 ml/h + diuresis horaria); unos 3 ml/kg bajan 1 mmol/L, total aprox. 10 ml/kg${dw?` = ${Math.round(10*dw)} ml`:''}.</li><li>Desmopresina 2 µg IV si diuresis &gt; 1,5 ml/kg/h${dw?` (&gt; ${Math.round(1.5*dw)} ml/h)`:''}; repetir cada 6–8 h, siempre con agua libre.</li><li>Sodio cada 1–2 h. Tiamina ≥ 100 mg IV si malnutrición o alcohol.</li></ul>
+  </div>`;
+  $('out').innerHTML=box+instr+plan;
+  // Follow-up
+  const ctl=num(N.ctl);
+  if(!bolus||isNaN(ctl)){fu.innerHTML=bolus?'':'<p class="msg">Solo aplica si se ha administrado un bolo.</p>';return}
+  const rise=ctl-na, nb=+N.nb;
+  let c,t;
+  if(!acute&&rise>lim24){c='s';t=`Sobrecorrección: +${f(rise,1)} mmol/L supera el límite de +${lim24} en 24 h. Aplica el plan de sobrecorrección.`}
+  else if(rise>=4){c='ok';t=`Subida de +${f(rise,1)} mmol/L: objetivo inicial alcanzado. No repetir el bolo; si persisten los síntomas, buscar otras causas.`}
+  else if(nb<3){c='w';t=`Subida de +${f(rise,1)} mmol/L (&lt; 4–6). Si no mejoran los síntomas, repetir bolo (dosis ${nb+1} de 3)${vol?`: ${vol} ml en 10 min`:''}.`}
+  else {c='w';t=`Subida de +${f(rise,1)} mmol/L con 3 dosis ya administradas: máximo alcanzado. Reevaluar.`}
+  fu.innerHTML=`<div class="res ${c}" style="margin-top:12px"><p style="margin:0">${t}</p></div>`;
+}
+
+function calc(){
+  const x=get();
+  if(!x){$('calc').innerHTML='<p class="empty">Elige un fármaco para empezar.</p>';return}
+  if(x.mod){modNa();return}
+  const U=parseU(x.u), R=S.mode==='rate';
+  $('calc').innerHTML=`
+  <div class="bar"><button type="button" id="back">← Cambiar fármaco</button><button type="button" id="clear">Limpiar datos</button></div>
+  <div class="head"><h2>${esc(x.n.toUpperCase())}</h2>${x.r?'<span class="risk">Alto riesgo</span>':''}</div>
+  ${x.p.length>1?`<div class="step"><label for="pres">Presentación</label><select id="pres">${x.p.map((p,i)=>`<option value="${i}"${i===S.pres?' selected':''}>${esc(presLabel(p))}</option>`).join('')}</select></div>`:`<p class="pres">${esc(presLabel(x.p[0]))}</p>`}
+  ${x.fx?`<p class="fx">${esc(x.fx.t)}</p>`:''}
+  ${x.w.length?`<ul class="notes">${x.w.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+  <div class="step"><h3>Dilución</h3><div class="seg">${x.d.map((d,i)=>`<button type="button" data-dil="${i}" aria-pressed="${i===S.dil}">${esc(d.n)}<small>${f(d.amt)} ${esc(d.u)} en ${f(d.vol)} ml</small></button>`).join('')}</div></div>
+  <div class="step pair">
+    ${U.kg?`<div><label for="w">Peso del paciente</label><div class="unit"><input id="w" inputmode="decimal" autocomplete="off" value="${esc(S.w)}"><b>kg</b></div><div class="msg" id="wm"></div></div>`:''}
+    <div><label for="val">${R?'Ritmo actual de la bomba':'Dosis prescrita'}</label><div class="unit"><input id="val" inputmode="decimal" autocomplete="off" value="${esc(R?S.rate:S.dose)}"><select id="mode" aria-label="Calcular a partir de"><option value="dose"${R?'':' selected'}>${esc(x.u)}</option><option value="rate"${R?' selected':''}>ml/h</option></select></div><div class="msg" id="dm"></div></div>
+  </div>
+  <div id="out"></div>`;
+  result();
+}
+
+function result(){
+  const x=get(),d=x.d[S.dil],U=parseU(x.u),R=S.mode==='rate';
+  const c=d.amt*conv(d.u,U.a)/d.vol, mx=d.max??x.max;
+  const w=U.kg?num(S.w):1, k60=U.min?60:1, pu=U.a+'/h';
+  let st='', wm='', wc='', dm='', dc='';
+  if(U.kg){
+    if(isNaN(w)||w<=0||w>350){if(S.w.trim()!==''){wm='Introduce un peso válido.';wc=' s'}st='none'}
+    else if(w<30||w>200){wm='Peso fuera de lo habitual: compruébalo.';wc=' w'}
+  }
+  const raw=R?S.rate:S.dose, v=num(raw);
+  let dose,mlh,perH;
+  if(raw.trim()===''){st='none'}
+  else if(isNaN(v)||v<=0){dm=R?'Introduce un ritmo válido.':'Introduce una dosis válida.';dc=' s';st='none'}
+  if(!isNaN(v)&&v>0){
+    if(R){mlh=v;perH=v*c;dose=perH/(w*k60)}else{dose=v;perH=v*w*k60;mlh=perH/c}
+    if(st!=='none'||!R){
+      if(dose>x.hard){st='s';dm=R?`La dosis resultante supera el límite de seguridad (${f(x.hard)} ${x.u}).`:`Supera el límite de seguridad (${f(x.hard)} ${x.u}).`;dc=' s'}
+      else if(dose>mx||dose<x.min){st=st||'w';dm=`${R?'Dosis resultante fuera':'Fuera'} del rango habitual (${f(x.min)}–${f(mx)} ${x.u}).`;dc=' w'}
+    }
+  }
+  if($('wm')){$('wm').textContent=wm;$('wm').className='msg'+wc}
+  $('dm').textContent=dm;$('dm').className='msg'+dc;
+  const okv=st!=='none'&&isFinite(dose)&&isFinite(mlh);
+  S.last=okv?{dose,mlh}:null;
+  const dp=mlh<1?2:1, ddp=dose<1?3:2;
+  const rate=R?(okv?f(mlh,2):null):((st===''||(st==='w'&&S.ok))?f(mlh,dp):null);
+  const steps=st==='none'?'':R
+    ?`<li>Dosis horaria: ${f(mlh,2)} ml/h × ${f(c,3)} ${esc(U.a)}/ml = <code>${f(perH,2)} ${esc(pu)}</code></li>
+      ${U.kg||U.min?`<li>Dosis: ${f(perH,2)} ${esc(pu)}${U.kg?` ÷ ${f(w,1)} kg`:''}${U.min?' ÷ 60 min':''} = <code>${f(dose,ddp)} ${esc(x.u)}</code></li>`:''}`
+    :`<li>Dosis horaria: ${f(dose,3)} ${esc(x.u)}${U.kg?` × ${f(w,1)} kg`:''}${U.min?' × 60 min':''} = <code>${f(perH,2)} ${esc(pu)}</code></li>
+      <li>Ritmo: ${f(perH,2)} ${esc(pu)} ÷ ${f(c,3)} ${esc(U.a)}/ml = <code>${f(mlh,dp)} ml/h</code></li>`;
+  const how=`<div class="prep"><h3>Instrucción para enfermería</h3>${prep(x,rate)}</div>
+  <div class="how" style="margin-top:12px"><h3>Cómo se ha calculado</h3><ol>
+    <li>Concentración: ${f(d.amt)} ${esc(d.u)} ÷ ${f(d.vol)} ml = <code>${f(c,3)} ${esc(U.a)}/ml</code></li>${steps}</ol></div>`;
+  let box;
+  if(R){
+    if(st==='none') box=`<div class="res"><div class="k">Dosis administrada</div><div class="big">— <span>${esc(x.u)}</span></div><p>Completa ${U.kg?'el peso y ':''}el ritmo de la bomba.</p></div>`;
+    else box=`<div class="res ${st||'ok'}"><div class="k">Dosis administrada${st==='s'?' · por encima del límite de seguridad':st==='w'?' · fuera del rango habitual':''}</div><div class="big">${f(dose,ddp)}<span>${esc(x.u)}</span></div><p>${f(mlh,2)} ml/h${U.kg?` · ${f(w,1)} kg`:''} · ${esc(d.n)} (${f(c,3)} ${esc(U.a)}/ml)</p></div>`;
+  } else {
+    if(st==='none') box=`<div class="res"><div class="k">Ritmo de la bomba</div><div class="big">— <span>ml/h</span></div><p>Completa ${U.kg?'el peso y ':''}la dosis.</p></div>`;
+    else if(st==='s') box=`<div class="res s"><div class="k">Cálculo bloqueado</div><p>La dosis introducida supera el máximo de seguridad de este fármaco. Revisa la prescripción y la unidad (${esc(x.u)}).</p></div>`;
+    else if(st==='w'&&!S.ok) box=`<div class="res w"><div class="k">Revisa la dosis antes de ver el ritmo</div><p>${f(dose,3)} ${esc(x.u)} está fuera del rango habitual (${f(x.min)}–${f(mx)}). Comprueba la prescripción y la unidad.</p><button type="button" id="conf">He comprobado la dosis</button></div>`;
+    else box=`<div class="res ${st==='w'?'w':'ok'}"><div class="k">Ritmo de la bomba${st==='w'?' · dosis fuera de rango, confirmada':''}</div><div class="big">${f(mlh,dp)}<span>ml/h</span></div><p>${f(dose,3)} ${esc(x.u)}${U.kg?` · ${f(w,1)} kg`:''} · ${esc(d.n)} (${f(c,3)} ${esc(U.a)}/ml)</p>${mlh<1?'<p>Ritmo muy bajo: valora una dilución más concentrada.</p>':''}</div>`;
+  }
+  let tiers='';
+  if(x.fx&&x.fx.tr){
+    const on=okv?x.fx.tr.findIndex(t=>dose<t.max):-1;
+    tiers=`<div class="tiers" style="grid-template-columns:repeat(${x.fx.tr.length},minmax(0,1fr))" aria-label="Efecto según la dosis">${x.fx.tr.map((t,i)=>`<div class="${i===on?'on':''}"><b>${esc(t.n)}</b>${esc(t.r)} ${esc(x.u)}</div>`).join('')}</div>`;
+  }
+  $('out').innerHTML=box+tiers+how;
+}
+
+$('q').addEventListener('input',list);
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;
+  if(b.dataset.id!==S.drug){S.drug=b.dataset.id;S.pres=0;S.dil=0;S.dose='';S.rate='';S.mode='dose';S.ok=false}
+  list();calc();view('calc');
+  const i=$('nNa')&&!$('nNa').value?$('nNa'):$('w')&&!$('w').value?$('w'):$('val'); if(i)i.focus({preventScroll:true});
+});
+$('calc').addEventListener('click',e=>{
+  const m=e.target.closest('[data-k]');
+  if(m&&get().mod){naRead();S.na[m.dataset.k]=m.dataset.v;modNa();return}
+  if(e.target.id==='clear'&&get().mod){S.na=naInit();S.w='';modNa();$('nNa').focus();return}
+  const b=e.target.closest('[data-dil]');
+  if(b){S.dil=+b.dataset.dil;S.ok=false;calc();return}
+  const id=e.target.id;
+  if(id==='conf'){S.ok=true;result()}
+  if(id==='clear'){S.w='';S.dose='';S.rate='';S.mode='dose';S.pres=0;S.dil=0;S.ok=false;calc();($('w')||$('val')).focus()}
+  if(id==='back'){view('pick');$('q').value='';list();$('q').focus({preventScroll:!wide()})}
+});
+$('calc').addEventListener('change',e=>{
+  if(get().mod){naRead();naOut();return}
+  if(e.target.id==='pres'){S.pres=+e.target.value;result()}
+  if(e.target.id==='mode'){
+    const L=S.last;S.mode=e.target.value;S.ok=false;
+    if(L){if(S.mode==='rate')S.rate=fi(L.mlh,2);else S.dose=fi(L.dose,3)}
+    calc();$('val').focus();
+  }
+});
+$('calc').addEventListener('input',e=>{
+  if(get().mod){naRead();naOut();return}
+  if(e.target.id==='w')S.w=e.target.value;
+  else if(e.target.id==='val'){if(S.mode==='rate')S.rate=e.target.value;else S.dose=e.target.value}
+  else return;
+  S.ok=false;result();
+});
+$('lib').textContent=`Biblioteca: ${LIB.nombre} v${LIB.version} · ${LIB.fecha} · datos sin verificar`;
+let seen=false;try{seen=localStorage.getItem('si-aviso')==='1'}catch(e){}
+if(!seen){$('ov').hidden=false;$('ok').focus()}
+$('ok').addEventListener('click',()=>{$('ov').hidden=true;try{localStorage.setItem('si-aviso','1')}catch(e){}});
+list();calc();
+}
+</script>
+</body>
+</html>

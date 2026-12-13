@@ -1,0 +1,551 @@
+{
+  "biblioteca": {
+    "nombre": "Perfil de ejemplo",
+    "version": "0.6",
+    "fecha": "2026-12-12",
+    "verificada": false,
+    "nota": "Datos de ejemplo sin verificar. Cada fármaco se verifica dos veces, en días distintos, frente a la fuente original (CIMA, ficha técnica, protocolo de farmacia)."
+  },
+  "farmacos": [
+    {
+      "id": "nora",
+      "nombre": "Noradrenalina",
+      "busqueda": "noradrenalina norepinefrina",
+      "altoRiesgo": true,
+      "unidadDosis": "mcg/kg/min",
+      "rangoHabitual": {
+        "min": 0.05,
+        "max": 1
+      },
+      "limiteDuro": {
+        "max": 3
+      },
+      "presentaciones": [
+        {
+          "concentracion": 1,
+          "unidad": "mg",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR base / tartrato"
+        },
+        {
+          "concentracion": 1,
+          "unidad": "mg",
+          "volumenEnvase_ml": 4,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        },
+        {
+          "concentracion": 0.5,
+          "unidad": "mg",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 10,
+          "unidad": "mg",
+          "volumenFinal_ml": 100,
+          "diluyente": "SG 5 %"
+        },
+        {
+          "nombre": "Concentrada",
+          "cantidad": 20,
+          "unidad": "mg",
+          "volumenFinal_ml": 100,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [
+        "Vía central preferente.",
+        "Comprobar si la dosis se expresa como base o como tartrato."
+      ],
+      "efecto": {
+        "texto": "Agonista alfa-1 potente con efecto beta-1 moderado: eleva la presión arterial por vasoconstricción, con poco efecto sobre la frecuencia cardiaca."
+      },
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "dobu",
+      "nombre": "Dobutamina",
+      "busqueda": "dobutamina",
+      "altoRiesgo": true,
+      "unidadDosis": "mcg/kg/min",
+      "rangoHabitual": {
+        "min": 2,
+        "max": 20
+      },
+      "limiteDuro": {
+        "max": 40
+      },
+      "presentaciones": [
+        {
+          "concentracion": 12.5,
+          "unidad": "mg",
+          "volumenEnvase_ml": 20,
+          "forma": "vial",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 250,
+          "unidad": "mg",
+          "volumenFinal_ml": 250,
+          "diluyente": "SG 5 %"
+        },
+        {
+          "nombre": "Concentrada",
+          "cantidad": 500,
+          "unidad": "mg",
+          "volumenFinal_ml": 250,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [],
+      "efecto": {
+        "texto": "Agonista beta-1 predominante: aumenta la contractilidad con menor efecto sobre la frecuencia cardiaca. Sus efectos beta-2 y alfa-1 son leves y tienden a compensarse, por lo que la presión arterial puede mantenerse o bajar. Vigilar taquicardia y arritmias."
+      },
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "dopa",
+      "nombre": "Dopamina",
+      "busqueda": "dopamina",
+      "altoRiesgo": true,
+      "unidadDosis": "mcg/kg/min",
+      "rangoHabitual": {
+        "min": 1,
+        "max": 20
+      },
+      "limiteDuro": {
+        "max": 30
+      },
+      "presentaciones": [
+        {
+          "concentracion": 40,
+          "unidad": "mg",
+          "volumenEnvase_ml": 5,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 400,
+          "unidad": "mg",
+          "volumenFinal_ml": 250,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [
+        "Vía central preferente."
+      ],
+      "efecto": {
+        "texto": "Efecto dependiente de la dosis: a dosis bajas predomina el efecto dopaminérgico; a dosis intermedias, el beta-1 (inotropo y cronotropo), y a dosis altas, el alfa-1 (vasoconstricción). Los umbrales son orientativos y varían entre pacientes.",
+        "tramos": [
+          {
+            "hasta": 3,
+            "nombre": "Dopaminérgico",
+            "rango": "< 3"
+          },
+          {
+            "hasta": 10,
+            "nombre": "Beta-1",
+            "rango": "3–10"
+          },
+          {
+            "hasta": null,
+            "nombre": "Alfa-1",
+            "rango": "> 10"
+          }
+        ]
+      },
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "ntg",
+      "nombre": "Nitroglicerina",
+      "busqueda": "nitroglicerina solinitrina ntg",
+      "altoRiesgo": false,
+      "unidadDosis": "mcg/min",
+      "rangoHabitual": {
+        "min": 5,
+        "max": 200
+      },
+      "limiteDuro": {
+        "max": 400
+      },
+      "presentaciones": [
+        {
+          "concentracion": 5,
+          "unidad": "mg",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 50,
+          "unidad": "mg",
+          "volumenFinal_ml": 250,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [
+        "Envase y equipo sin PVC."
+      ],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "iso",
+      "nombre": "Isoprenalina",
+      "busqueda": "isoprenalina isoproterenol aleudrina",
+      "altoRiesgo": true,
+      "unidadDosis": "mcg/min",
+      "rangoHabitual": {
+        "min": 1,
+        "max": 10
+      },
+      "limiteDuro": {
+        "max": 20
+      },
+      "presentaciones": [
+        {
+          "concentracion": 0.2,
+          "unidad": "mg",
+          "volumenEnvase_ml": 1,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 1,
+          "unidad": "mg",
+          "volumenFinal_ml": 250,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "amio",
+      "nombre": "Amiodarona",
+      "busqueda": "amiodarona trangorex",
+      "altoRiesgo": true,
+      "unidadDosis": "mg/h",
+      "rangoHabitual": {
+        "min": 25,
+        "max": 60
+      },
+      "limiteDuro": {
+        "max": 100
+      },
+      "presentaciones": [
+        {
+          "concentracion": 50,
+          "unidad": "mg",
+          "volumenEnvase_ml": 3,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Mantenimiento 24 h",
+          "cantidad": 900,
+          "unidad": "mg",
+          "volumenFinal_ml": 500,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [
+        "Diluir solo en SG 5 %.",
+        "Concentraciones por encima de 2 mg/ml, por vía central."
+      ],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "ins",
+      "nombre": "Insulina rápida",
+      "busqueda": "insulina regular actrapid humulina",
+      "altoRiesgo": true,
+      "unidadDosis": "UI/h",
+      "rangoHabitual": {
+        "min": 0.5,
+        "max": 10
+      },
+      "limiteDuro": {
+        "max": 20
+      },
+      "presentaciones": [
+        {
+          "concentracion": 100,
+          "unidad": "UI",
+          "volumenEnvase_ml": 10,
+          "forma": "vial",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 100,
+          "unidad": "UI",
+          "volumenFinal_ml": 100,
+          "diluyente": "SF 0,9 %"
+        }
+      ],
+      "avisos": [
+        "Purgar el equipo antes de conectar.",
+        "Control horario de glucemia capilar."
+      ],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "kcl",
+      "nombre": "Cloruro potásico",
+      "busqueda": "cloruro potasico kcl potasio clk",
+      "altoRiesgo": true,
+      "unidadDosis": "mEq/h",
+      "rangoHabitual": {
+        "min": 0,
+        "max": 10
+      },
+      "limiteDuro": {
+        "max": 20
+      },
+      "presentaciones": [
+        {
+          "concentracion": 2,
+          "unidad": "mEq",
+          "volumenEnvase_ml": 10,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Periférica",
+          "cantidad": 20,
+          "unidad": "mEq",
+          "volumenFinal_ml": 500,
+          "diluyente": "SF 0,9 %"
+        },
+        {
+          "nombre": "Central",
+          "cantidad": 40,
+          "unidad": "mEq",
+          "volumenFinal_ml": 100,
+          "diluyente": "SF 0,9 %",
+          "maximoHabitual": 20,
+          "nota": "Solo por vía central."
+        }
+      ],
+      "avisos": [
+        "Nunca en bolo.",
+        "Por encima de 10 mEq/h: vía central y monitorización ECG."
+      ],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "na",
+      "modulo": "hiponatremia",
+      "nombre": "Hiponatremia",
+      "busqueda": "sodio hiponatremia natremia hipertonico ssh iones",
+      "altoRiesgo": false,
+      "unidadDosis": "Iones · corrección de sodio"
+    },
+    {
+      "id": "furo",
+      "nombre": "Furosemida",
+      "busqueda": "furosemida seguril",
+      "altoRiesgo": false,
+      "unidadDosis": "mg/h",
+      "rangoHabitual": {
+        "min": 5,
+        "max": 40
+      },
+      "limiteDuro": {
+        "max": 240
+      },
+      "presentaciones": [
+        {
+          "concentracion": 10,
+          "unidad": "mg",
+          "volumenEnvase_ml": 2,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        },
+        {
+          "concentracion": 10,
+          "unidad": "mg",
+          "volumenEnvase_ml": 25,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 100,
+          "unidad": "mg",
+          "volumenFinal_ml": 100,
+          "diluyente": "SF 0,9 %"
+        }
+      ],
+      "avisos": [
+        "Proteger de la luz."
+      ],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "morf",
+      "nombre": "Morfina",
+      "busqueda": "morfina cloruro morfico",
+      "altoRiesgo": true,
+      "unidadDosis": "mg/h",
+      "rangoHabitual": {
+        "min": 0.5,
+        "max": 5
+      },
+      "limiteDuro": {
+        "max": 15
+      },
+      "presentaciones": [
+        {
+          "concentracion": 10,
+          "unidad": "mg",
+          "volumenEnvase_ml": 1,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        },
+        {
+          "concentracion": 20,
+          "unidad": "mg",
+          "volumenEnvase_ml": 1,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Jeringa 50 ml",
+          "cantidad": 50,
+          "unidad": "mg",
+          "volumenFinal_ml": 50,
+          "diluyente": "SF 0,9 %",
+          "envase": "jeringa"
+        }
+      ],
+      "avisos": [
+        "Vigilar nivel de conciencia y frecuencia respiratoria."
+      ],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    },
+    {
+      "id": "flum",
+      "nombre": "Flumazenilo",
+      "busqueda": "flumazenilo anexate",
+      "altoRiesgo": false,
+      "unidadDosis": "mg/h",
+      "rangoHabitual": {
+        "min": 0.1,
+        "max": 0.4
+      },
+      "limiteDuro": {
+        "max": 1
+      },
+      "presentaciones": [
+        {
+          "concentracion": 0.1,
+          "unidad": "mg",
+          "volumenEnvase_ml": 5,
+          "forma": "ampolla",
+          "expresadoComo": "VERIFICAR"
+        }
+      ],
+      "diluciones": [
+        {
+          "nombre": "Estándar",
+          "cantidad": 2,
+          "unidad": "mg",
+          "volumenFinal_ml": 100,
+          "diluyente": "SG 5 %"
+        }
+      ],
+      "avisos": [],
+      "fuente": "Ejemplo sin verificar",
+      "revisadoPor": "",
+      "fechaRevision": ""
+    }
+  ],
+  "hipertonico": {
+    "objetivo_pct": 3,
+    "sueroBase": {
+      "concentracion_pct": 0.9,
+      "volumen_ml": 100
+    },
+    "volumenMaximoEnvase_ml": 100,
+    "nota": "Muchos hospitales no permiten envases de suero hipertónico al 2–3 % de más de 100 ml: se prepara sobre un suero fisiológico de 100 ml.",
+    "opciones": [
+      {
+        "id": "nacl20",
+        "nombre": "Cloruro sódico 20 % · ampolla de 10 ml",
+        "concentracion_pct": 20,
+        "envase_ml": 10,
+        "forma": "ampolla",
+        "fuente": "CIMA 61987 · Cloruro de sodio B. Braun 20 % concentrado para solución para perfusión · comercializada: 20 ampollas de 10 ml (Connect)",
+        "verificado": false
+      },
+      {
+        "id": "nacl1m",
+        "nombre": "Cloruro sódico 1 M (5,84 %) · ampolla de 10 ml",
+        "concentracion_pct": 5.84,
+        "envase_ml": 10,
+        "forma": "ampolla",
+        "aviso": "Problema de suministro activo en CIMA (diciembre de 2026).",
+        "fuente": "CIMA 67553 · Cloruro de sodio Fresenius Kabi 5,84 % solución inyectable · comercializada: 20 ampollas de 10 ml",
+        "verificado": false
+      },
+      {
+        "id": "farmacia",
+        "nombre": "Suero salino 3 % preparado por farmacia (envase ≤ 100 ml)",
+        "preparado": true,
+        "envase_ml": 100,
+        "fuente": "Preparación del servicio de farmacia del hospital",
+        "verificado": false
+      }
+    ]
+  }
+}

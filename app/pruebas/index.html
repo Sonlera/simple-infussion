@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simple Infussion · Pruebas del cálculo</title>
+<meta name="claude:search" content="Página de pruebas automáticas de la calculadora de perfusiones Simple Infussion. Ejecuta casos calculados a mano sobre el motor de cálculo, la instrucción de preparación, la biblioteca de fármacos y el módulo de hiponatremia, y muestra cuáles pasan y cuáles fallan. Similar a un informe de pruebas unitarias.">
+<link rel="icon" href="../iconos/favicon-32.png" type="image/png">
+<link rel="stylesheet" href="../css/estilos.css">
+<style>
+main{display:block}
+.sum{border-radius:4px;padding:20px 22px;margin:20px 0}
+.sum.ok{background:var(--okb);color:var(--okink)}.sum.s{background:var(--stopb);color:var(--stop)}
+.sum p{margin:6px 0 0}
+details{border:1px solid var(--line);border-radius:3px;margin-bottom:8px}
+summary{cursor:pointer;padding:12px 14px;font-weight:600;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
+summary span{font-weight:400;color:var(--mut);white-space:nowrap}
+details ul{list-style:none;margin:0;padding:0 14px 12px}
+details li{padding:5px 0;border-top:1px solid var(--soft);font-size:15px;display:grid;grid-template-columns:24px minmax(0,1fr)}
+details li b{font-weight:700}
+.bad{color:var(--stop)}
+.bad small{display:block;font-size:13px}
+.back{color:inherit}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="logo">Simple Infussion</div><span>Pruebas automáticas del cálculo</span></div></header>
+<main class="wrap" style="padding-block:28px 48px">
+  <p><a class="back" href="../index.html">← Volver a la calculadora</a></p>
+  <h1>Pruebas del cálculo</h1>
+  <p class="lead">Casos calculados a mano que se comprueban contra el motor cada vez que se abre esta página. Si alguno falla, no se publica la versión.</p>
+  <div id="sum" class="sum">Ejecutando…</div>
+  <div id="res"></div>
+</main>
+<footer><div class="wrap"><span id="lib"></span></div></footer>
+<script type="module">
+import { definir, ejecutar, cargarPWA } from './pruebas.js';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+try {
+  const r = await fetch('../datos/biblioteca.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const LIB = await r.json();
+  definir(LIB, await cargarPWA('../'));
+  const res = ejecutar();
+  const todos = res.flatMap(g => g.items), mal = todos.filter(t => !t.ok);
+  $('sum').className = 'sum ' + (mal.length ? 's' : 'ok');
+  $('sum').innerHTML = `<div class="big" style="font-size:clamp(36px,8vw,56px)">${todos.length - mal.length} / ${todos.length}</div><p>${mal.length ? `${mal.length} prueba${mal.length > 1 ? 's' : ''} fallida${mal.length > 1 ? 's' : ''}.` : 'Todas las pruebas pasan.'}</p>`;
+  $('res').innerHTML = res.map(g => {
+    const f = g.items.filter(t => !t.ok).length;
+    return `<details${f ? ' open' : ''}><summary>${esc(g.grupo)}<span class="${f ? 'bad' : ''}">${f ? `${f} fallo${f > 1 ? 's' : ''}` : `${g.items.length} ✓`}</span></summary><ul>${g.items.map(t => t.ok
+      ? `<li><b>✓</b><span>${esc(t.nombre)}</span></li>`
+      : `<li class="bad"><b>✗</b><span>${esc(t.nombre)}<small>${esc(t.error)}</small></span></li>`).join('')}</ul></details>`;
+  }).join('');
+  $('lib').textContent = `Biblioteca probada: ${LIB.biblioteca.nombre} v${LIB.biblioteca.version}`;
+  window.resultadoPruebas = { total: todos.length, fallos: mal };
+} catch (e) {
+  $('sum').className = 'sum s';
+  $('sum').textContent = 'No se han podido ejecutar las pruebas: ' + e.message;
+  window.resultadoPruebas = { error: e.message };
+}
+</script>
+</body>
+</html>
