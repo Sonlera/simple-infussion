@@ -1,6 +1,6 @@
 # PerfuCalc · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
 
-Versión 0.14.3 · 13/12/2026
+Versión 0.14.4 · 13/12/2026
 
 ## Estructura
 
@@ -10,6 +10,7 @@ El prototipo de un solo archivo (`prototipo/index.html`, que se conserva como hi
 |---|---|---|
 | Motor de cálculo | `app/js/motor.js` | Funciones puras: lectura de números, unidades, peso, cálculo de dosis ↔ ml/h, límites, tramos de efecto e instrucción para enfermería. No toca la página. |
 | Motor de hiponatremia | `app/js/hiponatremia.js` | Funciones puras del módulo de sodio: clasificación, bolo, objetivos, límites, Furst, sobrecorrección y seguimiento. |
+| Aviso importante | `app/js/aviso.js` | Función pura que decide cuándo mostrar el aviso legal (cada apertura y restauración de la app). |
 | Biblioteca de fármacos | `app/datos/biblioteca.json` | Datos con el modelo del documento 01: presentaciones, diluciones, rangos, límites, avisos, efecto y campos de revisión. Lleva nombre, versión y fecha. |
 | Comprobación de la biblioteca | `app/js/validar-biblioteca.js` | Revisa la estructura y la coherencia de la biblioteca. **La app no calcula con una biblioteca que no la pase.** |
 | Interfaz | `app/js/ui.js`, `app/css/estilos.css`, `app/index.html` | Recoge datos y pinta lo que devuelve el motor. No calcula. |
@@ -29,7 +30,7 @@ Para cambiar un fármaco basta con editar `biblioteca.json`; no hace falta tocar
 
 ## Pruebas automáticas
 
-217 casos en 19 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.14.3).
+224 casos en 20 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.14.4).
 
 - Lectura de números y formato, unidades y peso.
 - Dosis → ml/h en los 11 fármacos de ejemplo, límites blandos y duros, entradas erróneas.
@@ -40,6 +41,7 @@ Para cambiar un fármaco basta con editar `biblioteca.json`; no hace falta tocar
 - Hiponatremia: clasificación, indicación del bolo (cada rama y frontera), bolo, objetivos, límites, sobrecorrección, Furst, seguimiento y sus textos y avisos (subida, bajada, sin cambios, subida mayor de la esperada, y orden de los mensajes cuando el sodio baja).
 - Unidades del laboratorio (mmol/L y mEq/L).
 - «¿Qué está pasando aquí?»: dosis de una mezcla cualquiera a partir del ritmo (dopamina en mg y en ampollas, sin peso, límite, fuera de rango, noradrenalina, amiodarona, insulina), cifras significativas y coincidencia con el cálculo inverso en todas las diluciones de la biblioteca.
+- Aviso importante: se muestra al abrir y al restaurar la app de memoria, no al cambiar de pestaña, aunque quede la aceptación antigua guardada; empieza visible con «Entrar» desactivado y no se guarda la aceptación.
 - Sin conexión: manifiesto e iconos, versión de `sw.js` igual a `js/version.js`, todos los archivos de la caché existen, todo módulo importado y todo archivo enlazado está en la caché, y la página no carga nada de fuera.
 
 **Regla de trabajo:** antes de publicar una versión, abrir `pruebas/index.html` y comprobar que pasan todas. Cada función nueva llega con sus casos.
@@ -76,7 +78,7 @@ La app es una PWA: se instala desde el navegador (Safari: Compartir → «Añadi
 
 Comprobado en el navegador (13/12/2026): con el servidor apagado la app abre y calcula; al publicar una versión de prueba aparece el aviso, «Actualizar» carga la nueva y borra la caché antigua. Las pruebas del grupo «Sin conexión» detectan las cuatro averías provocadas a propósito (archivo fuera de la caché, icono fuera de la caché, versiones distintas, recurso externo).
 
-**Limitaciones:** el enlace de vista previa de Claude no permite instalarla; hace falta una dirección propia con https (GitHub Pages). En iPhone hay que instalarla en la pantalla de inicio: si solo se abre en Safari, iOS puede borrar los datos tras días sin uso. Las preferencias (unidad del sodio, preparación, aviso inicial) son de cada dispositivo.
+**Limitaciones:** el enlace de vista previa de Claude no permite instalarla; hace falta una dirección propia con https (GitHub Pages). En iPhone hay que instalarla en la pantalla de inicio: si solo se abre en Safari, iOS puede borrar los datos tras días sin uso. La preferencia de unidad del sodio es de cada dispositivo. El aviso importante no se guarda: se acepta en cada apertura.
 
 ## Control de versiones y publicación (fase 10)
 

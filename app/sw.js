@@ -8,7 +8,7 @@
    2. Añadir a ARCHIVOS cualquier archivo nuevo. La página de pruebas comprueba que todos existen.
    La versión nueva se descarga en segundo plano y solo se activa cuando el usuario pulsa «Actualizar». */
 
-const VERSION = '0.14.3';
+const VERSION = '0.14.4';
 const CACHE = 'perfucalc-' + VERSION;
 const ARCHIVOS = [
   './',
@@ -18,6 +18,7 @@ const ARCHIVOS = [
   'js/version.js',
   'js/motor.js',
   'js/hiponatremia.js',
+  'js/aviso.js',
   'js/validar-biblioteca.js',
   'js/ui.js',
   'datos/biblioteca.json',

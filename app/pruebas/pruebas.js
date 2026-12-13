@@ -5,6 +5,7 @@ import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, 
 import { evaluarNa, aMmolL, textoVariacion, mensajesSeguimiento } from '../js/hiponatremia.js';
 import { validarBiblioteca } from '../js/validar-biblioteca.js';
 import { VERSION_APP } from '../js/version.js';
+import { debeMostrarAviso, CLAVE_AVISO_ANTIGUA } from '../js/aviso.js';
 
 const casos = [];
 const grupo = (nombre, fn) => casos.push({ nombre, fn });
@@ -403,6 +404,29 @@ export function definir(LIB, PWA) {
         cerca(b, a, `${x.nombre} · ${d.nombre}: `, 1e-9);
       });
     });
+  });
+
+  grupo('Aviso importante: se acepta cada vez que se abre la app', () => {
+    prueba('Al abrir la app → se muestra', () => igual(debeMostrarAviso({ tipo: 'carga' }), true));
+    prueba('Restaurada de memoria (pageshow, persisted) → se muestra', () => igual(debeMostrarAviso({ tipo: 'pageshow', persisted: true }), true));
+    prueba('Carga normal (pageshow sin persisted) → no se repite', () => igual(debeMostrarAviso({ tipo: 'pageshow', persisted: false }), false));
+    prueba('Cambiar de pestaña (visibilitychange) → no se muestra', () => igual(debeMostrarAviso({ tipo: 'visibilitychange' }), false));
+    prueba('Se muestra aunque quede la aceptación antigua guardada', () => {
+      let antes = null; try { antes = localStorage.getItem(CLAVE_AVISO_ANTIGUA); localStorage.setItem(CLAVE_AVISO_ANTIGUA, '2026-12-13.2'); } catch (e) { }
+      try { igual(debeMostrarAviso({ tipo: 'carga' }), true); }
+      finally { try { if (antes === null) localStorage.removeItem(CLAVE_AVISO_ANTIGUA); else localStorage.setItem(CLAVE_AVISO_ANTIGUA, antes); } catch (e) { } }
+    });
+    if (PWA) {
+      prueba('index.html: el aviso empieza visible y «Entrar» desactivado', () => {
+        if (!/<div class="ov" id="ov">/.test(PWA.html)) throw new Fallo('el aviso empieza oculto');
+        if (!/<button id="ok" type="button" disabled>/.test(PWA.html)) throw new Fallo('«Entrar» no empieza desactivado');
+      });
+      prueba('ui.js no guarda la aceptación del aviso', () => {
+        const t = PWA.estado['js/ui.js']?.texto || '';
+        if (!t) throw new Fallo('no se pudo leer ui.js');
+        if (/guardar\(\s*'si-aviso'|setItem\(\s*CLAVE_AVISO_ANTIGUA|setItem\(\s*'si-aviso'/.test(t)) throw new Fallo('se guarda la aceptación');
+      });
+    }
   });
 
   if (PWA) grupo('Sin conexión (instalación y caché)', () => {

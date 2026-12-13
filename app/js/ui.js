@@ -5,11 +5,13 @@ import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPr
 import { evaluarNa, RIESGOS, UNIDADES_ION, mensajesSeguimiento } from './hiponatremia.js';
 import { validarBiblioteca } from './validar-biblioteca.js';
 import { VERSION_APP } from './version.js';
+import { debeMostrarAviso, CLAVE_AVISO_ANTIGUA } from './aviso.js';
 
 const $ = id => document.getElementById(id);
 // Se abre desde arriba (para leerlo entero) con el foco en la casilla, sin desplazar.
 const abrirAviso = () => { document.querySelector('.aviso').scrollTop = 0; $('acepto').focus({ preventScroll: true }); };
-const AVISO = '2026-12-13.2'; // fecha del texto del aviso importante: si se cambia, todos lo vuelven a ver y aceptar
+// Aviso importante: se muestra cada vez que se abre la app, con la casilla desmarcada y «Entrar» desactivado. No se guarda la aceptación.
+const mostrarAviso = () => { $('acepto').checked = false; $('ok').disabled = true; $('ov').hidden = false; abrirAviso(); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const wide = () => matchMedia('(min-width:860px)').matches;
@@ -378,10 +380,11 @@ function enlazar() {
     else return;
     S.ok = false; result();
   });
-  // Aviso importante: «Entrar» solo se activa al marcar la casilla. Se vuelve a mostrar si cambia el texto (AVISO).
+  // Aviso importante: «Entrar» solo se activa al marcar la casilla. Se muestra en cada apertura (ver aviso.js).
   $('acepto').addEventListener('change', () => { $('ok').disabled = !$('acepto').checked; });
-  $('ok').addEventListener('click', () => { if (!$('acepto').checked) return; $('ov').hidden = true; guardar('si-aviso', AVISO); });
-  $('verAviso').addEventListener('click', () => { $('acepto').checked = false; $('ok').disabled = true; $('ov').hidden = false; abrirAviso(); });
+  $('ok').addEventListener('click', () => { if (!$('acepto').checked) return; $('ov').hidden = true; });
+  $('verAviso').addEventListener('click', mostrarAviso);
+  addEventListener('pageshow', ev => { if (debeMostrarAviso({ tipo: 'pageshow', persisted: ev.persisted })) mostrarAviso(); });
 }
 
 /* ---------- Arranque: cargar y comprobar la biblioteca ---------- */
@@ -392,7 +395,8 @@ function fallo(titulo, lista) {
 }
 
 async function iniciar() {
-  if (pref('si-aviso', '') !== AVISO) { $('ov').hidden = false; abrirAviso(); }
+  try { localStorage.removeItem(CLAVE_AVISO_ANTIGUA); } catch (e) { }   // resto de las versiones hasta la 0.14.3
+  if (debeMostrarAviso({ tipo: 'carga' })) mostrarAviso();
   try {
     const res = await fetch('datos/biblioteca.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.status);
