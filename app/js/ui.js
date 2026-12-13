@@ -222,10 +222,25 @@ function naOut() {
   fu.innerHTML = `<div class="res ${t[0]}" style="margin-top:12px"><p style="margin:0">${t[1]}</p></div>`;
 }
 
+/* ---------- Búsqueda: la lista se ve siempre; la casilla (y el teclado) solo al pulsar la lupa ---------- */
+
+function buscar(abrir) {
+  $('qbox').hidden = !abrir; $('busca').hidden = abrir;
+  $('lupa').setAttribute('aria-expanded', abrir);
+  if (abrir) $('q').focus(); // dentro del toque: así iOS sí abre el teclado
+  else { $('q').value = ''; list(); }
+}
+
 /* ---------- Eventos ---------- */
 
 function enlazar() {
   $('q').addEventListener('input', list);
+  $('lupa').addEventListener('click', () => buscar(true));
+  $('qx').addEventListener('click', () => { buscar(false); $('lupa').focus(); });
+  $('q').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { buscar(false); $('lupa').focus(); }
+    if (e.key === 'Enter') $('q').blur(); // cierra el teclado y deja ver la lista filtrada
+  });
   $('list').addEventListener('click', e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
     if (b.dataset.id !== S.drug) { S.drug = b.dataset.id; S.pres = 0; S.dil = 0; S.dose = ''; S.rate = ''; S.mode = 'dosis'; S.ok = false; }
@@ -243,7 +258,7 @@ function enlazar() {
     const id = e.target.id;
     if (id === 'conf') { S.ok = true; result(); }
     if (id === 'clear') { S.w = ''; S.dose = ''; S.rate = ''; S.mode = 'dosis'; S.pres = 0; S.dil = 0; S.ok = false; calc(); ($('w') || $('val')).focus(); }
-    if (id === 'back') { view('pick'); $('q').value = ''; list(); $('q').focus({ preventScroll: !wide() }); }
+    if (id === 'back') { view('pick'); buscar(false); }
   });
   $('calc').addEventListener('change', e => {
     if (get().modulo) { naRead(); if (e.target.id === 'uNa') { modNa(); $('uNa').focus(); } else naOut(); return; }

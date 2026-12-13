@@ -106,3 +106,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-betw
 .upd{background:var(--warnb);color:var(--warn);border-bottom:1px solid var(--line);font-size:15px;padding:8px 0}
 .upd .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
 .upd button{font:inherit;font-weight:600;color:var(--selink);background:var(--sel);border:0;border-radius:3px;padding:8px 16px;min-height:44px;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.busca{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.busca h3{margin:0}
+.lupa{display:flex;align-items:center;justify-content:center;width:48px;height:48px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;cursor:pointer}
+.lupa:hover{background:var(--soft)}
+.qbox{position:relative;display:flex;min-height:48px}
+.qbox input{padding-right:52px}
+.qbox input::-webkit-search-cancel-button{display:none}
+.qx{position:absolute;right:0;top:0;bottom:0;width:48px;font-size:18px;color:var(--mut);background:none;border:0;cursor:pointer}
+.busca[hidden],.qbox[hidden]{display:none}
