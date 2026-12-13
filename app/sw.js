@@ -4,11 +4,11 @@
    Así la app nunca mezcla el código de una versión con la biblioteca de otra.
 
    Al publicar una versión nueva:
-   1. Subir VERSION aquí y VERSION_APP en js/version.js (deben coincidir).
+   1. Subir VERSION aquí y VERSION_APP en js/version.js (deben coincidir; formato mayor.menor.revisión, p. ej. 0.14.0).
    2. Añadir a ARCHIVOS cualquier archivo nuevo. La página de pruebas comprueba que todos existen.
    La versión nueva se descarga en segundo plano y solo se activa cuando el usuario pulsa «Actualizar». */
 
-const VERSION = '0.13';
+const VERSION = '0.14.0';
 const CACHE = 'simple-infussion-' + VERSION;
 const ARCHIVOS = [
   './',

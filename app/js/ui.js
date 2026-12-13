@@ -7,6 +7,9 @@ import { validarBiblioteca } from './validar-biblioteca.js';
 import { VERSION_APP } from './version.js';
 
 const $ = id => document.getElementById(id);
+// Se abre desde arriba (para leerlo entero) con el foco en la casilla, sin desplazar.
+const abrirAviso = () => { document.querySelector('.aviso').scrollTop = 0; $('acepto').focus({ preventScroll: true }); };
+const AVISO = '2026-12-13'; // fecha del texto del aviso importante: si se cambia, todos lo vuelven a ver y aceptar
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const wide = () => matchMedia('(min-width:860px)').matches;
@@ -127,6 +130,9 @@ function modQpa() {
   <p class="fx">Para una perfusión que ya está puesta: con lo que lleva la mezcla y el ritmo de la bomba, calcula la dosis que recibe el paciente.</p>
   <div class="step"><label for="qf">Fármaco</label><select id="qf"><option value="">Elige el fármaco</option>${D.filter(d => !d.modulo).map(d => `<option value="${esc(d.id)}"${d.id === Q.f ? ' selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></div>
   ${x ? `
+  ${x.altoRiesgo ? '<p class="qrisk"><span class="risk">Alto riesgo</span></p>' : ''}
+  ${x.efecto ? `<p class="fx">${esc(x.efecto.texto)}</p>` : ''}
+  ${x.avisos.length ? `<ul class="notes">${x.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
   <div class="step">
     <div><label for="qc">Cantidad de fármaco en la mezcla</label><div class="unit"><input id="qc" inputmode="decimal" autocomplete="off" value="${esc(Q.cant)}"><select id="qu" aria-label="Unidad de la cantidad">${U.map(u => `<option value="${u.id}"${u.id === Q.u ? ' selected' : ''}>${esc(u.etiqueta)}</option>`).join('')}</select></div><div class="msg" id="qcm"></div></div>
   </div>
@@ -138,7 +144,6 @@ function modQpa() {
     <div><label for="w">Peso del paciente${porKg ? '' : ' (opcional)'}</label><div class="unit"><input id="w" inputmode="decimal" autocomplete="off" value="${esc(S.w)}"><b>kg</b></div><div class="msg" id="wm"></div></div>
     <div></div>
   </div>
-  ${x.avisos.length ? `<ul class="notes">${x.avisos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
   <div id="qout"></div>` : '<p class="empty">Elige el fármaco de la perfusión.</p>'}`;
   if (x) qpaOut();
 }
@@ -157,8 +162,12 @@ function qpaOut() {
   else if (r.volumenFarmaco_ml) msg('qvm', `Lleva ${f(r.volumenFarmaco_ml, 2)} ml de fármaco. Si no se sacaron del suero, súmalos al volumen.`);
   else msg('qvm', 'Suero más fármaco, tal como está en la bomba.');
 
+  // Tramos de efecto (p. ej., dopamina): siempre visibles; se resalta el de la dosis cuando se conoce.
+  const tr = x.efecto?.tramos;
+  const tiers = tr ? `<div class="tiers" style="grid-template-columns:repeat(${tr.length},minmax(0,1fr))" aria-label="Efecto según la dosis">${tr.map((t, i) => `<div class="${i === r.tramo ? 'on' : ''}"><b>${esc(t.nombre)}</b>${esc(t.rango)} ${esc(u)}</div>`).join('')}</div>` : '';
+
   if (r.estado === 'incompleto') {
-    $('qout').innerHTML = `<div class="res"><div class="k">Dosis que recibe el paciente</div><div class="big">— <span>${esc(porKg ? u : u)}</span></div><p>Completa la cantidad, el volumen, el ritmo${porKg ? ' y el peso' : ''}.</p></div>`;
+    $('qout').innerHTML = `<div class="res"><div class="k">Dosis que recibe el paciente</div><div class="big">— <span>${esc(u)}</span></div><p>Completa la cantidad, el volumen, el ritmo${porKg ? ' y el peso' : ''}.</p></div>` + tiers;
     return;
   }
   const A = r.absoluta, R = r.relativa, ua = A.unidad, ur = R?.unidad ?? (ua === 'mg' ? 'mcg' : ua);
@@ -182,10 +191,6 @@ function qpaOut() {
     <h3>Absoluta</h3>${celda(A.h, ua + '/h')}${celda(A.min, ua + '/min')}
     <h3>Relativa al peso${isFinite(kg) ? ` (${f(kg, 1)} kg)` : ''}</h3>${R ? celda(R.h, ur + '/kg/h') + celda(R.min, ur + '/kg/min') : `<p class="qsin">Añade el peso para verla.</p>`}
   </div>`;
-
-  let tiers = '';
-  const tr = x.efecto?.tramos;
-  if (tr) tiers = `<div class="tiers" style="grid-template-columns:repeat(${tr.length},minmax(0,1fr))" aria-label="Efecto según la dosis">${tr.map((t, i) => `<div class="${i === r.tramo ? 'on' : ''}"><b>${esc(t.nombre)}</b>${esc(t.rango)} ${esc(u)}</div>`).join('')}</div>`;
 
   const how = `<div class="how"><h3>Cómo se ha calculado</h3><ol>
     <li>Concentración: ${esc(cant)}${uc.ml ? ` (${fmtSig(num(Q.cant) * uc.aBase * (convertir(r.unidad.base, ua) || 1))} ${esc(ua)})` : ''} ÷ ${f(num(Q.vol), 2)} ml = <code>${fmtSig(cMost)} ${esc(ua)}/ml</code></li>
@@ -386,7 +391,10 @@ function enlazar() {
     else return;
     S.ok = false; result();
   });
-  $('ok').addEventListener('click', () => { $('ov').hidden = true; try { localStorage.setItem('si-aviso', '1'); } catch (e) { } });
+  // Aviso importante: «Entrar» solo se activa al marcar la casilla. Se vuelve a mostrar si cambia el texto (AVISO).
+  $('acepto').addEventListener('change', () => { $('ok').disabled = !$('acepto').checked; });
+  $('ok').addEventListener('click', () => { if (!$('acepto').checked) return; $('ov').hidden = true; guardar('si-aviso', AVISO); });
+  $('verAviso').addEventListener('click', () => { $('acepto').checked = false; $('ok').disabled = true; $('ov').hidden = false; abrirAviso(); });
 }
 
 /* ---------- Arranque: cargar y comprobar la biblioteca ---------- */
@@ -397,8 +405,7 @@ function fallo(titulo, lista) {
 }
 
 async function iniciar() {
-  let seen = false; try { seen = localStorage.getItem('si-aviso') === '1'; } catch (e) { }
-  if (!seen) { $('ov').hidden = false; $('ok').focus(); }
+  if (pref('si-aviso', '') !== AVISO) { $('ov').hidden = false; abrirAviso(); }
   try {
     const res = await fetch('datos/biblioteca.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.status);

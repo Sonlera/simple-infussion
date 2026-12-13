@@ -1,7 +1,7 @@
 {
   "biblioteca": {
     "nombre": "Perfil de ejemplo",
-    "version": "0.6",
+    "version": "0.6.0",
     "fecha": "2026-12-12",
     "verificada": false,
     "nota": "Datos de ejemplo sin verificar. Cada fármaco se verifica dos veces, en días distintos, frente a la fuente original (CIMA, ficha técnica, protocolo de farmacia)."

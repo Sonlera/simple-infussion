@@ -15,6 +15,7 @@ export function validarBiblioteca(lib) {
   if (!lib || typeof lib !== 'object') return ['La biblioteca no es un objeto.'];
   const b = lib.biblioteca;
   if (!b || !b.nombre || !b.version || !b.fecha) err.push('Faltan nombre, versión o fecha de la biblioteca.');
+  else if (!/^\d+\.\d+\.\d+$/.test(b.version)) err.push(`La versión de la biblioteca (${b.version}) debe tener tres números: mayor.menor.revisión (p. ej., 0.6.0).`);
   if (!Array.isArray(lib.farmacos) || !lib.farmacos.length) return [...err, 'No hay fármacos.'];
 
   const ids = new Set();

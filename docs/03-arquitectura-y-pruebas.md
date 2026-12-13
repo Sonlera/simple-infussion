@@ -1,6 +1,6 @@
 # Simple Infussion · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
 
-Versión 0.12 · 13/12/2026
+Versión 0.14.0 · 13/12/2026
 
 ## Estructura
 
@@ -80,6 +80,14 @@ Comprobado en el navegador (13/12/2026): con el servidor apagado la app abre y c
 **Limitaciones:** el enlace de vista previa de Claude no permite instalarla; hace falta una dirección propia con https (GitHub Pages). En iPhone hay que instalarla en la pantalla de inicio: si solo se abre en Safari, iOS puede borrar los datos tras días sin uso. Las preferencias (unidad del sodio, preparación, aviso inicial) son de cada dispositivo.
 
 ## Control de versiones y publicación (fase 10)
+
+**Numeración (desde la 0.14.0, 13/12/2026):** tres números, `mayor.menor.revisión`.
+
+- **Revisión** (0.14.0 → 0.14.1): correcciones, cambios de textos o de diseño que no añaden funciones.
+- **Menor** (0.14.x → 0.15.0): una función nueva (un módulo, un modo de cálculo, una pantalla).
+- **Mayor** (0.x → 1.0.0): la primera versión con datos verificados para uso real; después, cambios que obliguen a volver a validar.
+- La biblioteca de fármacos lleva su propia numeración con el mismo formato (ahora 0.6.0). El validador y las pruebas rechazan una versión que no tenga tres números.
+
 
 - El proyecto (`app/`, `docs/`, `prototipo/`) está en un repositorio git local desde el 13/12/2026.
 - `.github/workflows/publicar.yml` publica la carpeta `app/` en GitHub Pages cada vez que se sube un cambio a la rama `main`.

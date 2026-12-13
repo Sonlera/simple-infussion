@@ -206,6 +206,7 @@ export function definir(LIB, PWA) {
     detecta('falta el límite duro', L => { delete nora(L).limiteDuro; });
     detecta('último tramo de efecto cerrado', L => { L.farmacos.find(x => x.id === 'dopa').efecto.tramos[2].hasta = 50; });
     detecta('sin fecha de versión', L => { delete L.biblioteca.fecha; });
+    detecta('versión de la biblioteca con solo dos números', L => { L.biblioteca.version = '0.6'; });
     detecta('falta la sección del hipertónico', L => { delete L.hipertonico; });
     detecta('concentrado más diluido que el objetivo', L => { L.hipertonico.opciones[0].concentracion_pct = 2; });
     detecta('suero base de más de 100 ml', L => { L.hipertonico.sueroBase.volumen_ml = 250; });
@@ -409,6 +410,9 @@ export function definir(LIB, PWA) {
         if (!PWA.estado[i.src]?.ok || !PWA.estado[i.src].tipo.includes('png')) throw new Fallo(i.src);
         if (!A.includes(i.src)) throw new Fallo(`${i.src} no está en ARCHIVOS`);
       }
+    });
+    prueba('La versión de la app tiene tres números (mayor.menor.revisión)', () => {
+      if (!/^\d+\.\d+\.\d+$/.test(VERSION_APP)) throw new Fallo(VERSION_APP);
     });
     prueba('La versión de sw.js coincide con js/version.js', () => {
       const v = PWA.swTexto.match(/const VERSION = '([^']+)'/)?.[1]; igual(v, VERSION_APP, 'sw.js: ');
