@@ -116,11 +116,18 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-betw
 .qbox input::-webkit-search-cancel-button{display:none}
 .qx{position:absolute;right:0;top:0;bottom:0;width:48px;font-size:18px;color:var(--mut);background:none;border:0;cursor:pointer}
 .busca[hidden],.qbox[hidden]{display:none}
-.qpa{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;font:inherit;color:var(--okink);background:var(--okb);border:0;border-radius:4px;padding:16px 18px;margin:0 0 26px;min-height:64px;cursor:pointer}
-.qpa span{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(20px,4.5vw,24px);line-height:1.15}
-.qpa small{display:block;font-family:Inter,system-ui,sans-serif;font-weight:400;font-size:14px;opacity:.85;margin-top:4px}
-.qpa b{font-size:26px;line-height:1}
-.qpa[aria-pressed=true]{outline:3px solid var(--warn);outline-offset:2px}
+body:not(.v-home) #home,body.v-home #pick,body.v-home #calc,body.v-qpa #pick{display:none}
+body.v-home main,body.v-qpa main{grid-template-columns:minmax(0,1fr)}
+body.v-qpa #calc{border:0;padding-left:0;max-width:760px;width:100%;margin:0 auto}
+#home{display:grid;gap:14px;max-width:760px;width:100%;margin:0 auto;padding-top:clamp(8px,6vh,56px)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--sel);border-radius:6px;padding:22px 22px;min-height:120px;cursor:pointer}
+.opt span{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;font-weight:800;font-size:clamp(24px,6vw,32px);line-height:1.15}
+.opt small{display:block;font-family:Inter,system-ui,sans-serif;font-weight:400;font-size:15px;color:var(--mut);margin-top:6px}
+.opt b{font-size:30px;line-height:1}
+.opt:hover{background:var(--soft)}
+#qpa{background:var(--okb);color:var(--okink);border-color:var(--okb)}
+#qpa small{color:inherit;opacity:.85}
+#pick .bar{margin-bottom:14px}
 .qtab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 16px}
 .qtab h3{grid-column:1/-1;margin:6px 0 0}
 .qtab div{border:1px solid var(--line);border-radius:3px;padding:8px 12px;display:flex;flex-direction:column}

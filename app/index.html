@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simple Infussion</title>
-<meta name="claude:search" content="Prototipo de una calculadora de perfusiones intravenosas para adultos. Se elige un fármaco, su presentación, la dilución, el peso y la dosis, y la página calcula el ritmo de la bomba en ml/h, da la instrucción de preparación para enfermería, permite calcular al revés la dosis que recibe el paciente a partir de los ml/h, calcula la dosis de una perfusión ya puesta a partir de la mezcla y el ritmo («¿Qué está pasando aquí?»), incluye un módulo de corrección de la hiponatremia, una página de pruebas automáticas del cálculo y funciona sin conexión una vez instalada, muestra cómo se ha calculado y avisa si la dosis se sale del rango. Diseño sobrio con cabecera azul marino, tipografía grande y tarjetas de resultado. También llamada calculadora de bombas de infusión o de ritmos de perfusión.">
+<meta name="claude:search" content="Prototipo de una calculadora de perfusiones intravenosas para adultos. Empieza con dos opciones: calcular la dosis de una perfusión ya puesta o elegir un fármaco. Se elige un fármaco, su presentación, la dilución, el peso y la dosis, y la página calcula el ritmo de la bomba en ml/h, da la instrucción de preparación para enfermería, permite calcular al revés la dosis que recibe el paciente a partir de los ml/h, calcula la dosis de una perfusión ya puesta a partir de la mezcla y el ritmo («¿Qué está pasando aquí?»), incluye un módulo de corrección de la hiponatremia, una página de pruebas automáticas del cálculo y funciona sin conexión una vez instalada, muestra cómo se ha calculado y avisa si la dosis se sale del rango. Diseño sobrio con cabecera azul marino, tipografía grande y tarjetas de resultado. También llamada calculadora de bombas de infusión o de ritmos de perfusión.">
 <meta name="theme-color" content="#1f2555">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="iconos/favicon-32.png" type="image/png">
@@ -12,15 +12,20 @@
 <meta name="apple-mobile-web-app-title" content="Infussion">
 <link rel="stylesheet" href="css/estilos.css">
 </head>
-<body class="v-pick">
+<body class="v-home">
 <header class="top"><div class="wrap"><div class="logo">Simple Infussion</div><span>Calculadora de perfusiones IV · adultos</span></div></header>
 <div class="beta"><div class="wrap">Prototipo de diseño con datos de ejemplo sin verificar. <b>No usar en la práctica clínica.</b></div></div>
 
 <div class="upd" id="upd" hidden><div class="wrap"><span>Hay una versión nueva de Simple Infussion.</span><button type="button" id="updb">Actualizar</button></div></div>
 
 <main class="wrap">
+  <section id="home" aria-labelledby="hometit">
+    <h1 id="hometit" class="sr">Inicio</h1>
+    <button type="button" class="opt" id="qpa"><span>¿Qué está pasando aquí?<small>Dosis que recibe el paciente con una perfusión ya puesta</small></span><b aria-hidden="true">→</b></button>
+    <button type="button" class="opt" id="elegir"><span>Elige fármaco<small>Ritmo de la bomba e instrucción para preparar una perfusión</small></span><b aria-hidden="true">→</b></button>
+  </section>
   <section id="pick">
-    <button type="button" class="qpa" id="qpa" aria-pressed="false"><span>¿Qué está pasando aquí?<small>Dosis que recibe el paciente con una perfusión ya puesta</small></span><b aria-hidden="true">→</b></button>
+    <div class="bar"><button type="button" id="inicio">← Inicio</button></div>
     <h1>¿Qué perfusión vas a preparar?</h1>
     <p class="lead">Elige el fármaco, comprueba la dilución e introduce la dosis prescrita. El ritmo de la bomba aparece al momento, con el cálculo a la vista.</p>
     <div class="busca" id="busca">

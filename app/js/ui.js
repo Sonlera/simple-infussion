@@ -24,7 +24,6 @@ function list() {
   $('list').innerHTML = r.length
     ? r.map(x => `<button class="drug" role="listitem" data-id="${esc(x.id)}" aria-pressed="${x.id === S.drug}"><span>${esc(x.nombre)}<small>${esc(x.unidadDosis)}</small></span>${x.altoRiesgo ? '<span class="risk">Alto riesgo</span>' : ''}</button>`).join('')
     : '<p class="none">Ningún fármaco coincide con la búsqueda.</p>';
-  $('qpa').setAttribute('aria-pressed', S.drug === 'qpa');
 }
 
 /* ---------- Calculadora de perfusión ---------- */
@@ -123,7 +122,7 @@ function modQpa() {
   if (x && !U.some(u => u.id === Q.u)) Q.u = U[0].id;
   const porKg = x?.unidadDosis.includes('/kg');
   $('calc').innerHTML = `
-  <div class="bar"><button type="button" id="back">← Volver a la lista</button><button type="button" id="clear">Limpiar datos</button></div>
+  <div class="bar"><button type="button" id="back">← Inicio</button><button type="button" id="clear">Limpiar datos</button></div>
   <div class="head"><h2>¿QUÉ ESTÁ PASANDO AQUÍ?</h2></div>
   <p class="fx">Para una perfusión que ya está puesta: con lo que lleva la mezcla y el ritmo de la bomba, calcula la dosis que recibe el paciente.</p>
   <div class="step"><label for="qf">Fármaco</label><select id="qf"><option value="">Elige el fármaco</option>${D.filter(d => !d.modulo).map(d => `<option value="${esc(d.id)}"${d.id === Q.f ? ' selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></div>
@@ -198,7 +197,7 @@ function qpaOut() {
 
 function qpaEvento(e) {
   if (e.type === 'click') {
-    if (e.target.id === 'back') { view('pick'); buscar(false); }
+    if (e.target.id === 'back') view('home');
     if (e.target.id === 'clear') { S.qpa = qpaInit(S.qpa.f); S.w = ''; modQpa(); }
     return;
   }
@@ -352,7 +351,10 @@ function enlazar() {
     const i = $('nNa') && !$('nNa').value ? $('nNa') : $('w') && !$('w').value ? $('w') : $('val');
     if (i) i.focus({ preventScroll: true });
   });
-  $('qpa').addEventListener('click', () => { S.drug = 'qpa'; list(); calc(); view('calc'); });
+  // Inicio: dos opciones. En «Elige fármaco» se vuelve al último fármaco elegido (o al primero).
+  $('qpa').addEventListener('click', () => { if (S.drug !== 'qpa') S.ultimo = S.drug; S.drug = 'qpa'; calc(); view('qpa'); });
+  $('elegir').addEventListener('click', () => { if (S.drug === 'qpa') S.drug = S.ultimo || D[0].id; buscar(false); list(); calc(); view('pick'); });
+  $('inicio').addEventListener('click', () => { buscar(false); view('home'); });
   $('calc').addEventListener('click', e => {
     if (S.drug === 'qpa') return qpaEvento(e);
     const mod = get().modulo;
