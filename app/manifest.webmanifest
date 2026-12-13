@@ -1,6 +1,6 @@
 {
-  "name": "Simple Infussion",
-  "short_name": "Infussion",
+  "name": "PerfuCalc",
+  "short_name": "PerfuCalc",
   "description": "Calculadora de perfusiones intravenosas para adultos.",
   "lang": "es",
   "start_url": "./",

@@ -1,4 +1,4 @@
-/* Simple Infussion · Motor de cálculo de perfusiones
+/* PerfuCalc · Motor de cálculo de perfusiones
    Funciones puras: no tocan la página ni guardan estado. Se prueban en pruebas/. */
 
 export const MASA = { mcg: 1, mg: 1000, g: 1e6 };

@@ -1,4 +1,4 @@
-/* Simple Infussion · Interfaz
+/* PerfuCalc · Interfaz
    Solo recoge datos y pinta lo que devuelven el motor (motor.js, hiponatremia.js) y la biblioteca (datos/biblioteca.json). */
 
 import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPresentacion, fmtSig, unidadesCantidad, dosisPerfusion, convertir } from './motor.js';

@@ -1,4 +1,4 @@
-/* Simple Infussion · Service worker: funcionamiento sin conexión.
+/* PerfuCalc · Service worker: funcionamiento sin conexión.
 
    Guarda en el dispositivo todos los archivos de una versión, juntos, en una caché con su número.
    Así la app nunca mezcla el código de una versión con la biblioteca de otra.
@@ -8,8 +8,8 @@
    2. Añadir a ARCHIVOS cualquier archivo nuevo. La página de pruebas comprueba que todos existen.
    La versión nueva se descarga en segundo plano y solo se activa cuando el usuario pulsa «Actualizar». */
 
-const VERSION = '0.14.1';
-const CACHE = 'simple-infussion-' + VERSION;
+const VERSION = '0.14.2';
+const CACHE = 'perfucalc-' + VERSION;
 const ARCHIVOS = [
   './',
   'index.html',
@@ -36,7 +36,8 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('simple-infussion-') && k !== CACHE) await caches.delete(k);
+    // 'simple-infussion-': cachés del nombre anterior (hasta la 0.14.1)
+    for (const k of await caches.keys()) if ((k.startsWith('perfucalc-') || k.startsWith('simple-infussion-')) && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
 });

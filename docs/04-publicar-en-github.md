@@ -1,10 +1,12 @@
-# Simple Infussion · Publicar en GitHub Pages
+# PerfuCalc · Publicar en GitHub Pages
 
 13/12/2026
 
 Guía para publicar la app en una dirección propia con https, que es lo que hace falta para instalarla y usarla sin conexión.
 
 El repositorio git local ya está creado y la publicación automática ya está configurada (`.github/workflows/publicar.yml`). Faltan los pasos que solo puedes dar tú.
+
+> El repositorio y la dirección conservan el nombre antiguo (`simple-infussion`) para no romper la app ya instalada.
 
 ## 1. Crear la cuenta de GitHub
 

@@ -1,4 +1,4 @@
-# Simple Infussion — Definición y requisitos (Fases 0 y 1)
+# PerfuCalc — Definición y requisitos (Fases 0 y 1)
 
 Versión 0.7 · Borrador · 11/12/2026
 
@@ -208,4 +208,4 @@ Regla: **ningún dato entra en la biblioteca sin una fuente citada y sin una seg
    - Cada fármaco se verifica **dos veces, en días distintos**, contra la fuente original (no contra la propia ficha).
    - Se registra en cada fármaco quién lo revisó, cuándo y contra qué fuente.
    - Antes del piloto en el hospital (etapa 2) se añadirá una verificación externa (farmacia).
-4. ~~Nombre~~ → Decidido: **Simple Infussion** (provisional).
+4. ~~Nombre~~ → Decidido: **PerfuCalc** (13/12/2026), con la C mayúscula en medio. Sustituye al provisional «PerfuCalc». No se encontraron apps, marcas ni dominios con ese nombre (búsqueda orientativa del 13/12/2026; pendiente de confirmar en OEPM y TMview antes de registrar).

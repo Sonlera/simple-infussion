@@ -1,4 +1,4 @@
-/* Simple Infussion · Motor del módulo de hiponatremia
+/* PerfuCalc · Motor del módulo de hiponatremia
    Fuente: Schwarz C, Lindner G, Windpessl M, Knechtelsdorfer M, Säemann MD. Konsensusempfehlungen zur Diagnose
    und Therapie der Hyponatriämie der Österreichischen Gesellschaft für Nephrologie 2024.
    Wien Klin Wochenschr. 2024;136(Suppl 1):1–33. doi:10.1007/s00508-024-02325-5 (CC BY 4.0).

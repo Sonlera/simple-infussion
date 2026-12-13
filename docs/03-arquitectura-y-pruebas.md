@@ -1,4 +1,4 @@
-# Simple Infussion · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
+# PerfuCalc · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
 
 Versión 0.14.0 · 13/12/2026
 

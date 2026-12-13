@@ -1,4 +1,4 @@
-/* Simple Infussion · Comprobación de la estructura de la biblioteca de fármacos.
+/* PerfuCalc · Comprobación de la estructura de la biblioteca de fármacos.
    La app no calcula con una biblioteca que no pase esta comprobación. */
 
 import { leerUnidad, convertir, concentracion } from './motor.js';

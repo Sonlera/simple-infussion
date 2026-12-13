@@ -1,4 +1,4 @@
-# Simple Infussion — Módulo de iones: hiponatremia
+# PerfuCalc — Módulo de iones: hiponatremia
 
 Versión 0.1 · Borrador · 11/12/2026
 

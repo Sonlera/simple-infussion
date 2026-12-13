@@ -1,4 +1,4 @@
-/* Simple Infussion · Pruebas automáticas del motor de cálculo.
+/* PerfuCalc · Pruebas automáticas del motor de cálculo.
    Los valores esperados están calculados a mano. Si cambia la biblioteca, revisar los casos que dependen de ella. */
 
 import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, tramoActivo, instruccion, fmtSig, unidadesCantidad, dosisPerfusion } from '../js/motor.js';
@@ -399,7 +399,7 @@ export function definir(LIB, PWA) {
     const ruta = (desde, rel) => new URL(rel, 'https://x/' + desde).pathname.slice(1);
     prueba('El manifiesto se lee', () => igual(!!M, true));
     prueba('Nombre, inicio y modo de pantalla', () => {
-      igual(M.name, 'Simple Infussion'); igual(M.start_url, './'); igual(M.scope, './'); igual(M.display, 'standalone'); igual(M.lang, 'es');
+      igual(M.name, 'PerfuCalc'); igual(M.start_url, './'); igual(M.scope, './'); igual(M.display, 'standalone'); igual(M.lang, 'es');
     });
     prueba('Iconos de 192 y 512 px, y uno adaptable (maskable)', () => {
       const t = M.icons.map(i => i.sizes); if (!t.includes('192x192') || !t.includes('512x512')) throw new Fallo(t.join(', '));
