@@ -57,10 +57,10 @@ En el cloruro potásico por vía central (datos de ejemplo), el máximo habitual
 
 ## Cómo abrirla en local
 
-Al estar en varios archivos, la app necesita un servidor local (no basta con abrir el archivo):
+Al estar en varios archivos, la app necesita un servidor local (no basta con abrir el archivo). Desde la carpeta del proyecto (`Escritorio/PerfuCalc`):
 
 ```bash
-python3 -m http.server 8765 --directory "app-perfusiones/app"
+python3 -m http.server 8765 --directory app
 ```
 
 Después, abrir `http://localhost:8765` (calculadora) o `http://localhost:8765/pruebas/index.html` (pruebas).
