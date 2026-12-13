@@ -2,7 +2,7 @@
    Solo recoge datos y pinta lo que devuelven el motor (motor.js, hiponatremia.js) y la biblioteca (datos/biblioteca.json). */
 
 import { fmt as f, fmtCampo, num, calcular, tramoActivo, instruccion, etiquetaPresentacion, fmtSig, unidadesCantidad, dosisPerfusion, convertir } from './motor.js';
-import { evaluarNa, RIESGOS, UNIDADES_ION, textoPreparacion } from './hiponatremia.js';
+import { evaluarNa, RIESGOS, UNIDADES_ION, mensajesSeguimiento } from './hiponatremia.js';
 import { validarBiblioteca } from './validar-biblioteca.js';
 import { VERSION_APP } from './version.js';
 
@@ -219,18 +219,17 @@ function qpaEvento(e) {
 
 /* ---------- Módulo hiponatremia (textos; los números vienen de hiponatremia.js) ---------- */
 
-/* Preferencias del hospital que se recuerdan en este navegador: unidad del laboratorio y forma de preparar el hipertónico */
+/* Preferencia del hospital que se recuerda en este navegador: unidad del laboratorio */
 const pref = (k, def) => { try { return localStorage.getItem(k) || def; } catch (e) { return def; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
-const naInit = () => ({ na: '', sx: '0', ac: 'c', drop: false, vol: 'eu', unk: false, risk: {}, ctl: '', nb: '1', una: '', uk: '', u: pref('si-unidad-na', 'mmol/L'), ssh: pref('si-ssh', '') });
+const naInit = () => ({ na: '', sx: '0', ac: 'c', vol: 'eu', unk: false, risk: {}, ctl: '', nb: '1', una: '', uk: '', u: pref('si-unidad-na', 'mmol/L') });
 S.na = naInit();
 const RISK_T = { mal: 'Malnutrición', alc: 'Alcohol o hepatopatía', neo: 'Neoplasia', hk: 'Hipopotasemia', hp: 'Hipofosfatemia' };
 const SX = [['0', 'Ninguno o leves', 'Sin síntomas o solo déficit de atención'], ['1', 'Moderados', 'Náuseas, confusión nueva, cefalea, mareo, calambres'], ['2', 'Graves', 'Somnolencia, convulsiones, signos de HTIC; vómitos con otros síntomas graves']];
 const seg = (k, opts) => `<div class="seg">${opts.map(([v, t, sm]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S.na[k] === v}">${esc(t)}${sm ? `<small>${esc(sm)}</small>` : ''}</button>`).join('')}</div>`;
 
 function modNa() {
-  const N = S.na, UN = esc(N.u), H = LIB.hipertonico;
-  if (!H.opciones.some(o => o.id === N.ssh)) N.ssh = H.opciones[0].id;
+  const N = S.na, UN = esc(N.u);
   $('calc').innerHTML = `
   <div class="bar"><button type="button" id="back">← Cambiar fármaco</button><button type="button" id="clear">Limpiar datos</button></div>
   <div class="head"><h2>HIPONATREMIA</h2></div>
@@ -241,13 +240,11 @@ function modNa() {
       <label class="chk"><input type="checkbox" id="unk"${N.unk ? ' checked' : ''}> Peso desconocido</label></div>
   </div>
   <div class="step"><h3>Síntomas</h3>${seg('sx', SX)}</div>
-  <div class="step"><h3>Evolución</h3>${seg('ac', [['a', 'Aguda', 'Menos de 48 h documentadas'], ['c', 'Crónica o desconocida', 'Más de 48 h o sin datos']])}
-    ${N.ac === 'a' ? `<label class="chk"><input type="checkbox" id="drop"${N.drop ? ' checked' : ''}> Descenso de más de 10 ${UN} en menos de 48 h</label>` : ''}</div>
+  <div class="step"><h3>Evolución</h3>${seg('ac', [['a', 'Aguda', 'Menos de 48 h documentadas'], ['c', 'Crónica o desconocida', 'Más de 48 h o sin datos']])}</div>
   <div class="step"><h3>Volemia</h3>${seg('vol', [['hipo', 'Hipovolemia'], ['eu', 'Euvolemia', 'SIAD probable'], ['hiper', 'Hipervolemia', 'IC, cirrosis, ERC']])}
     ${N.vol === 'eu' ? `<div class="pair" style="margin-top:12px"><div><label for="una">Na en orina (opcional)</label><div class="unit"><input id="una" inputmode="decimal" autocomplete="off" value="${esc(N.una)}"><b>${UN}</b></div></div><div><label for="uk">K en orina (opcional)</label><div class="unit"><input id="uk" inputmode="decimal" autocomplete="off" value="${esc(N.uk)}"><b>${UN}</b></div></div></div>` : ''}</div>
   <div class="step"><h3>Factores de riesgo de síndrome de desmielinización osmótica</h3><div class="chks">${RIESGOS.map(k => `<label class="chk"><input type="checkbox" data-rk="${k}"${N.risk[k] ? ' checked' : ''}> ${esc(RISK_T[k])}</label>`).join('')}</div>
     <p class="msg">Na &lt; 105 ${UN} se tiene en cuenta automáticamente.</p></div>
-  <div class="step" id="sshb"><label for="ssh">Preparación del suero salino hipertónico al 3 %</label><select id="ssh">${H.opciones.map(o => `<option value="${esc(o.id)}"${o.id === N.ssh ? ' selected' : ''}>${esc(o.nombre)}</option>`).join('')}</select><p class="msg" id="sshm"></p></div>
   <div id="out"></div>
   <div class="step fu"><h3>Seguimiento tras el bolo</h3>
     <div class="pair"><div><label for="ctl">Sodio de control</label><div class="unit"><input id="ctl" inputmode="decimal" autocomplete="off" value="${esc(N.ctl)}"><b>${UN}</b></div></div>
@@ -260,23 +257,20 @@ function modNa() {
 function naRead() {
   const N = S.na;
   N.na = $('nNa').value; S.w = $('w').value; N.unk = $('unk').checked;
-  N.drop = $('drop') ? $('drop').checked : false;
   document.querySelectorAll('[data-rk]').forEach(c => N.risk[c.dataset.rk] = c.checked);
   N.ctl = $('ctl').value;
   if ($('una')) { N.una = $('una').value; N.uk = $('uk').value; }
   if (N.u !== $('uNa').value) { N.u = $('uNa').value; guardar('si-unidad-na', N.u); }
-  if (N.ssh !== $('ssh').value) { N.ssh = $('ssh').value; guardar('si-ssh', N.ssh); }
   $('w').disabled = N.unk;
 }
 
 function naOut() {
-  const N = S.na, fu = $('fu'), UN = esc(N.u), H = LIB.hipertonico, op = H.opciones.find(o => o.id === N.ssh);
+  const N = S.na, fu = $('fu'), UN = esc(N.u);
   const e = evaluarNa({
-    na: N.na, peso: S.w, pesoDesconocido: N.unk, sintomas: +N.sx, aguda: N.ac === 'a', descenso: N.drop,
+    na: N.na, peso: S.w, pesoDesconocido: N.unk, sintomas: +N.sx, aguda: N.ac === 'a',
     volemia: N.vol, riesgos: N.risk, naOrina: N.una, kOrina: N.uk, naControl: N.ctl, bolos: +N.nb, unidad: N.u
   });
   $('nm').textContent = '';
-  $('sshb').hidden = true;
   if (e.estado === 'vacio') { $('out').innerHTML = `<div class="res"><div class="k">Hiponatremia</div><div class="big">— <span>${UN}</span></div><p>Introduce el sodio actual.</p></div>`; fu.innerHTML = ''; return; }
   if (e.estado === 'fueraRango') { $('nm').textContent = 'Valor fuera de rango: compruébalo.'; $('nm').className = 'msg s'; $('out').innerHTML = ''; fu.innerHTML = ''; return; }
   if (e.estado === 'normal') { $('out').innerHTML = `<div class="res ok"><div class="k">Natremia ${f(e.na, 1)} ${UN}</div><p>No hay hiponatremia (Na ≥ 135 ${UN}).</p></div>`; fu.innerHTML = ''; return; }
@@ -284,15 +278,14 @@ function naOut() {
   const { na, sintomas: sx, aguda: acute, bolo, peso: w } = e;
   const sxT = ['sin síntomas o leves', 'síntomas moderados', 'síntomas graves'][sx];
   const cls = `Hiponatremia ${e.gravedad} (${f(na, 1)} ${UN}) · ${sxT} · ${acute ? 'aguda' : 'crónica o de evolución desconocida'}`;
+  const motivo = bolo ? { graves: 'Indicado por síntomas graves (con cualquier Na).', profunda: `Indicado por Na &lt; 125 ${UN}: bolo aunque no haya síntomas.`, moderadaSintomas: `Indicado por Na 125–129 ${UN} con síntomas.` }[bolo.motivo] : '';
   let box, instr = '';
-  $('sshb').hidden = !bolo;
-  $('sshm').textContent = op.aviso || ''; $('sshm').className = 'msg' + (op.aviso ? ' w' : '');
   if (bolo) {
-    if (bolo.volumen === null) box = `<div class="res w"><div class="k">Indicado bolo de suero salino hipertónico al 3 %</div><p>${esc(cls)}</p><p>Introduce el peso o marca «Peso desconocido» para calcular el volumen.</p></div>`;
+    if (bolo.volumen === null) box = `<div class="res w"><div class="k">Indicado bolo de suero salino hipertónico al 3 %</div><p>${esc(cls)}</p><p>${motivo}</p><p>Introduce el peso o marca «Peso desconocido» para calcular el volumen.</p></div>`;
     else {
       const { volumen: vol, ritmo: rate } = bolo;
-      box = `<div class="res ${sx === 2 ? 's' : 'w'}"><div class="k">Bolo de suero salino hipertónico al 3 %</div><div class="big">${vol}<span>ml en 10 min</span></div><p>${bolo.porPesoDesconocido ? 'Peso desconocido: 100 ml' : `2 ml/kg × ${f(w, 1)} kg${bolo.limitadoAlMaximo ? ' → máximo 150 ml' : ''}`} · bomba a ${rate} ml/h durante 10 min</p><p>${esc(cls)}</p></div>`;
-      instr = `<div class="prep"><h3>Instrucción para enfermería</h3><p class="v">Pasa ${vol} ml de suero salino hipertónico al 3 % en 10 minutos (bomba a ${rate} ml/h) y saca sodio a los 10–20 minutos.</p><p class="fn">${esc(textoPreparacion(op, H, vol))}</p></div>`;
+      box = `<div class="res ${sx === 2 ? 's' : 'w'}"><div class="k">Bolo de suero salino hipertónico al 3 %</div><div class="big">${vol}<span>ml en 10 min</span></div><p>${bolo.porPesoDesconocido ? 'Peso desconocido: 100 ml' : `2 ml/kg × ${f(w, 1)} kg${bolo.limitadoAlMaximo ? ' → máximo 150 ml' : ''}`} · bomba a ${rate} ml/h durante 10 min</p><p>${esc(cls)}</p><p>${motivo}</p></div>`;
+      instr = `<div class="prep"><h3>Instrucción para enfermería</h3><p class="v">Pasa ${vol} ml de suero salino hipertónico al 3 % en 10 minutos (bomba a ${rate} ml/h) y saca sodio a los 10–20 minutos.</p></div>`;
     }
   } else {
     box = `<div class="res ok"><div class="k">Sin indicación de suero hipertónico</div><div class="big" style="font-size:clamp(28px,6vw,40px)">Tratamiento etiológico</div><p>${esc(cls)}</p></div>`;
@@ -314,20 +307,14 @@ function naOut() {
    <h3>Límites de corrección</h3><ul>${!L ? '<li>Aguda documentada: no precisa límite máximo en las primeras 24–48 h.</li>' : `<li>No superar <b>Na ${f(L.h24, 1)} a las 24 h</b> (+8) ni <b>Na ${f(L.h48, 1)} a las 48 h</b> (+16).</li>${L.altoRiesgo ? `<li><b>Alto riesgo de desmielinización:</b> considerar un máximo de 4–6 ${UN} en 24 h → <b>Na ${f(L.altoRiesgo[0], 1)}–${f(L.altoRiesgo[1], 1)}</b>.</li>` : ''}`}</ul>
    <h3>Tratamiento etiológico (${e.volemia === 'hipo' ? 'hipovolemia' : e.volemia === 'hiper' ? 'hipervolemia' : 'euvolemia'})</h3><ul>${eti}</ul>
    <h3>Monitorización</h3><ul><li>Sintomático con Na &lt; 130: sodio cada 6 h hasta &gt; 135 y otro a las 24 h.</li><li>Riesgo de sobrecorrección (K &lt; 3, Na inicial &lt; 110, Osm orina &lt; 150, vómitos o somnolencia, mujer, IMC bajo, polidipsia o diuresis alta, hipovolemia inicial, ingesta baja de solutos, déficit de cortisol, tiazidas): cada 2–4 h.</li><li>Usar siempre el mismo método (laboratorio o gasometría).</li></ul>
-   <h3>Si hay sobrecorrección${L ? ` (Na &gt; ${f(L.sobrecorreccion, 1)} en 24 h)` : ''}</h3><ul><li>Suspender todas las medidas que suben el sodio.</li><li>Suero glucosado al 5 %: iniciar a 5 ml/kg/h${SC ? ` = <b>${SC.sg5_mlh} ml/h</b>` : ''} (máx. 500 ml/h + diuresis horaria); unos 3 ml/kg bajan 1 ${UN}, total aprox. 10 ml/kg${SC ? ` = ${SC.total_ml} ml` : ''}.</li><li>Desmopresina 2 µg IV si diuresis &gt; 1,5 ml/kg/h${SC ? ` (&gt; ${SC.umbralDiuresis_mlh} ml/h)` : ''}; repetir cada 6–8 h, siempre con agua libre.</li><li>Sodio cada 1–2 h. Tiamina ≥ 100 mg IV si malnutrición o alcohol.</li></ul>
+   <h3>Si hay sobrecorrección${L ? ` (Na &gt; ${f(L.sobrecorreccion, 1)} en 24 h)` : ''}</h3><ul><li>Suspender todas las medidas que suben el sodio.</li><li>Suero glucosado al 5 %: iniciar a 5 ml/kg/h${SC ? ` = <b>${SC.sg5_mlh} ml/h</b>` : ''} (máx. 500 ml/h + diuresis horaria); unos 3 ml/kg bajan 1 ${UN}, total aprox. 10 ml/kg${SC ? ` = ${SC.total_ml} ml` : ''}.</li><li>Si hay poliuria (diuresis &gt; 1 ml/kg/h o &gt; 100 ml/h${SC ? `; en este paciente, &gt; <b>${SC.umbralDiuresis_mlh} ml/h</b>` : ''}): desmopresina 2 µg IV cada 6–8 h junto con SG 5 %. No por vía intranasal.</li><li>Sodio cada 1–2 h. Tiamina ≥ 100 mg IV si malnutrición o alcohol.</li></ul>
   </div>`;
   $('out').innerHTML = box + instr + plan;
 
   const F = e.seguimiento;
   if (!F) { fu.innerHTML = bolo ? '' : '<p class="msg">Solo aplica si se ha administrado un bolo.</p>'; return; }
-  const sub = f(F.subida, 1);
-  const t = {
-    sobrecorreccion: ['s', `Sobrecorrección: +${sub} ${UN} supera el límite de +${e.limite24} en 24 h. Aplica el plan de sobrecorrección.`],
-    alcanzado: ['ok', `Subida de +${sub} ${UN}: objetivo inicial alcanzado. No repetir el bolo; si persisten los síntomas, buscar otras causas.`],
-    repetir: ['w', `Subida de +${sub} ${UN} (&lt; 4–6). Si no mejoran los síntomas, repetir bolo (dosis ${F.siguienteDosis} de 3)${bolo.volumen ? `: ${bolo.volumen} ml en 10 min` : ''}.`],
-    maximo: ['w', `Subida de +${sub} ${UN} con 3 dosis ya administradas: máximo alcanzado. Reevaluar.`]
-  }[F.estado];
-  fu.innerHTML = `<div class="res ${t[0]}" style="margin-top:12px"><p style="margin:0">${t[1]}</p></div>`;
+  fu.innerHTML = mensajesSeguimiento(F, e.limite24, bolo.volumen, N.u, +N.nb)
+    .map(({ tipo, texto }) => `<div class="res ${tipo}" style="margin-top:12px"><p style="margin:0">${esc(texto).replace(/^Atención:/, '<b>Atención:</b>')}</p></div>`).join('');
 }
 
 /* ---------- Búsqueda: la lista se ve siempre; la casilla (y el teclado) solo al pulsar la lupa ---------- */

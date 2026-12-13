@@ -1,8 +1,8 @@
 {
   "biblioteca": {
     "nombre": "Perfil de ejemplo",
-    "version": "0.6.0",
-    "fecha": "2026-12-12",
+    "version": "0.6.1",
+    "fecha": "2026-12-13",
     "verificada": false,
     "nota": "Datos de ejemplo sin verificar. Cada fármaco se verifica dos veces, en días distintos, frente a la fuente original (CIMA, ficha técnica, protocolo de farmacia)."
   },
@@ -509,43 +509,5 @@
       "revisadoPor": "",
       "fechaRevision": ""
     }
-  ],
-  "hipertonico": {
-    "objetivo_pct": 3,
-    "sueroBase": {
-      "concentracion_pct": 0.9,
-      "volumen_ml": 100
-    },
-    "volumenMaximoEnvase_ml": 100,
-    "nota": "Muchos hospitales no permiten envases de suero hipertónico al 2–3 % de más de 100 ml: se prepara sobre un suero fisiológico de 100 ml.",
-    "opciones": [
-      {
-        "id": "nacl20",
-        "nombre": "Cloruro sódico 20 % · ampolla de 10 ml",
-        "concentracion_pct": 20,
-        "envase_ml": 10,
-        "forma": "ampolla",
-        "fuente": "CIMA 61987 · Cloruro de sodio B. Braun 20 % concentrado para solución para perfusión · comercializada: 20 ampollas de 10 ml (Connect)",
-        "verificado": false
-      },
-      {
-        "id": "nacl1m",
-        "nombre": "Cloruro sódico 1 M (5,84 %) · ampolla de 10 ml",
-        "concentracion_pct": 5.84,
-        "envase_ml": 10,
-        "forma": "ampolla",
-        "aviso": "Problema de suministro activo en CIMA (diciembre de 2026).",
-        "fuente": "CIMA 67553 · Cloruro de sodio Fresenius Kabi 5,84 % solución inyectable · comercializada: 20 ampollas de 10 ml",
-        "verificado": false
-      },
-      {
-        "id": "farmacia",
-        "nombre": "Suero salino 3 % preparado por farmacia (envase ≤ 100 ml)",
-        "preparado": true,
-        "envase_ml": 100,
-        "fuente": "Preparación del servicio de farmacia del hospital",
-        "verificado": false
-      }
-    ]
-  }
+  ]
 }

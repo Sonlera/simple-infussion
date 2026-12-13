@@ -1,6 +1,6 @@
 # PerfuCalc · Arquitectura, pruebas y funcionamiento sin conexión (fases 4, 5, 7 y 10)
 
-Versión 0.14.0 · 13/12/2026
+Versión 0.14.3 · 13/12/2026
 
 ## Estructura
 
@@ -26,20 +26,19 @@ Para cambiar un fármaco basta con editar `biblioteca.json`; no hace falta tocar
 - Presentaciones y diluciones con valores positivos, forma y diluyente reconocidos y unidades convertibles a la unidad de dosis.
 - Con cada presentación, el volumen de fármaco cabe en el volumen final.
 - Tramos de efecto en orden creciente, con el último abierto.
-- Hipertónico: suero base por debajo del 3 % y de 100 ml como máximo; concentrados por encima del 3 %; preparados de farmacia de 100 ml como máximo.
 
 ## Pruebas automáticas
 
-208 casos en 17 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.12).
+217 casos en 19 grupos, con los valores esperados calculados a mano. Todos pasan (13/12/2026, versión 0.14.3).
 
 - Lectura de números y formato, unidades y peso.
 - Dosis → ml/h en los 11 fármacos de ejemplo, límites blandos y duros, entradas erróneas.
 - Cálculo inverso, incluida la ida y vuelta en todos los fármacos y diluciones.
 - Tramos de efecto de la dopamina.
 - Texto exacto de la instrucción para enfermería en todas las formas (envases enteros, medio, ml sueltos, jeringa, imposible).
-- Biblioteca: la actual es correcta y el validador detecta 15 tipos de error provocados a propósito.
-- Hiponatremia: clasificación, bolo, objetivos, límites, sobrecorrección, Furst y seguimiento.
-- Unidades del laboratorio (mmol/L y mEq/L) y preparación del SSH 3 % (receta, número de sueros y texto exacto).
+- Biblioteca: la actual es correcta y el validador detecta 11 tipos de error provocados a propósito.
+- Hiponatremia: clasificación, indicación del bolo (cada rama y frontera), bolo, objetivos, límites, sobrecorrección, Furst, seguimiento y sus textos y avisos (subida, bajada, sin cambios, subida mayor de la esperada, y orden de los mensajes cuando el sodio baja).
+- Unidades del laboratorio (mmol/L y mEq/L).
 - «¿Qué está pasando aquí?»: dosis de una mezcla cualquiera a partir del ritmo (dopamina en mg y en ampollas, sin peso, límite, fuera de rango, noradrenalina, amiodarona, insulina), cifras significativas y coincidencia con el cálculo inverso en todas las diluciones de la biblioteca.
 - Sin conexión: manifiesto e iconos, versión de `sw.js` igual a `js/version.js`, todos los archivos de la caché existen, todo módulo importado y todo archivo enlazado está en la caché, y la página no carga nada de fuera.
 
@@ -86,7 +85,7 @@ Comprobado en el navegador (13/12/2026): con el servidor apagado la app abre y c
 - **Revisión** (0.14.0 → 0.14.1): correcciones, cambios de textos o de diseño que no añaden funciones.
 - **Menor** (0.14.x → 0.15.0): una función nueva (un módulo, un modo de cálculo, una pantalla).
 - **Mayor** (0.x → 1.0.0): la primera versión con datos verificados para uso real; después, cambios que obliguen a volver a validar.
-- La biblioteca de fármacos lleva su propia numeración con el mismo formato (ahora 0.6.0). El validador y las pruebas rechazan una versión que no tenga tres números.
+- La biblioteca de fármacos lleva su propia numeración con el mismo formato (ahora 0.6.1). El validador y las pruebas rechazan una versión que no tenga tres números.
 
 
 - El proyecto (`app/`, `docs/`, `prototipo/`) está en un repositorio git local desde el 13/12/2026.

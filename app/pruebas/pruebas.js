@@ -2,7 +2,7 @@
    Los valores esperados están calculados a mano. Si cambia la biblioteca, revisar los casos que dependen de ella. */
 
 import { num, fmt, convertir, leerUnidad, concentracion, validarPeso, calcular, tramoActivo, instruccion, fmtSig, unidadesCantidad, dosisPerfusion } from '../js/motor.js';
-import { evaluarNa, aMmolL, recetaHipertonico, envasesBolo, textoPreparacion } from '../js/hiponatremia.js';
+import { evaluarNa, aMmolL, textoVariacion, mensajesSeguimiento } from '../js/hiponatremia.js';
 import { validarBiblioteca } from '../js/validar-biblioteca.js';
 import { VERSION_APP } from '../js/version.js';
 
@@ -207,10 +207,6 @@ export function definir(LIB, PWA) {
     detecta('último tramo de efecto cerrado', L => { L.farmacos.find(x => x.id === 'dopa').efecto.tramos[2].hasta = 50; });
     detecta('sin fecha de versión', L => { delete L.biblioteca.fecha; });
     detecta('versión de la biblioteca con solo dos números', L => { L.biblioteca.version = '0.6'; });
-    detecta('falta la sección del hipertónico', L => { delete L.hipertonico; });
-    detecta('concentrado más diluido que el objetivo', L => { L.hipertonico.opciones[0].concentracion_pct = 2; });
-    detecta('suero base de más de 100 ml', L => { L.hipertonico.sueroBase.volumen_ml = 250; });
-    detecta('preparado de farmacia de más de 100 ml', L => { L.hipertonico.opciones.find(o => o.preparado).envase_ml = 250; });
   });
 
   grupo('Hiponatremia · clasificación', () => {
@@ -228,6 +224,7 @@ export function definir(LIB, PWA) {
     prueba('124 → profunda', () => igual(ev('124').gravedad, 'profunda'));
     prueba('Na < 105 → alto riesgo automático', () => igual(ev('104').altoRiesgo, true));
     prueba('Na 105 sin factores → sin alto riesgo', () => igual(ev('105').altoRiesgo, false));
+    prueba('Síntomas graves con Na 120 → sin alto riesgo, límite +8 (126 → 128)', () => { const r = ev('120', { sintomas: 2 }); igual(r.altoRiesgo, false); igual(r.limite24, 8); igual(r.limites.h24, 128); igual(r.limites.altoRiesgo, null); igual(r.limites.sobrecorreccion, 128); });
     prueba('Un factor de riesgo → alto riesgo, límite 6', () => { const r = ev('118', { riesgos: { alc: true } }); igual(r.altoRiesgo, true); igual(r.limite24, 6); igual(r.limites.altoRiesgo, [122, 124]); });
   });
 
@@ -242,9 +239,25 @@ export function definir(LIB, PWA) {
     prueba('Peso desconocido → 100 ml a 600 ml/h', () => { const b = ev({ pesoDesconocido: true, peso: '' }).bolo; igual(b.volumen, 100); igual(b.ritmo, 600); });
     prueba('Sin peso → bolo indicado pero sin volumen', () => { const b = ev({ peso: '' }).bolo; igual(b.volumen, null); igual(b.ritmo, null); });
     prueba('Peso 400 kg → se trata como sin peso', () => igual(ev({ peso: '400' }).bolo.volumen, null));
-    prueba('Sin síntomas, crónica → sin bolo', () => igual(ev({ sintomas: 0 }).bolo, null));
-    prueba('Sin síntomas, aguda con descenso > 10 → bolo', () => igual(ev({ sintomas: 0, aguda: true, descenso: true }).bolo.volumen, 140));
-    prueba('Sin síntomas, aguda sin descenso → sin bolo', () => igual(ev({ sintomas: 0, aguda: true, descenso: false }).bolo, null));
+  });
+
+  grupo('Hiponatremia · indicación del bolo (criterio del autor, 13/12/2026)', () => {
+    const ev = (na, sintomas, extra = {}) => evaluarNa({ na, peso: '70', sintomas, aguda: false, volemia: 'eu', riesgos: {}, ...extra });
+    const motivo = (na, sx, extra) => ev(na, sx, extra).bolo?.motivo ?? null;
+    prueba('124,9 sin síntomas → bolo (Na < 125)', () => igual(motivo('124,9', 0), 'profunda'));
+    prueba('124 sin síntomas → bolo (Na < 125)', () => igual(motivo('124', 0), 'profunda'));
+    prueba('125 sin síntomas → sin bolo', () => igual(motivo('125', 0), null));
+    prueba('125 con síntomas moderados → bolo', () => igual(motivo('125', 1), 'moderadaSintomas'));
+    prueba('129 con síntomas moderados → bolo', () => igual(motivo('129', 1), 'moderadaSintomas'));
+    prueba('129 sin síntomas → sin bolo', () => igual(motivo('129', 0), null));
+    prueba('130 con síntomas graves → bolo', () => igual(motivo('130', 2), 'graves'));
+    prueba('134 con síntomas graves → bolo', () => igual(motivo('134', 2), 'graves'));
+    prueba('130 con síntomas moderados → sin bolo', () => igual(motivo('130', 1), null));
+    prueba('134 con síntomas moderados → sin bolo', () => igual(motivo('134', 1), null));
+    prueba('135 → no hay hiponatremia (sin bolo)', () => { const r = ev('135', 2); igual(r.estado, 'normal'); igual(r.bolo, undefined); });
+    prueba('118 con síntomas graves → motivo: síntomas graves', () => igual(motivo('118', 2), 'graves'));
+    prueba('Aguda con descenso > 10, sin síntomas, Na 128 → sin bolo (criterio retirado)', () => igual(motivo('128', 0, { aguda: true, descenso: true }), null));
+    prueba('Na 122 · 70 kg · sin síntomas → 140 ml a 840 ml/h, objetivo 126–128', () => { const r = ev('122', 0); igual(r.bolo.volumen, 140); igual(r.bolo.ritmo, 840); igual(r.objetivos.bolo, [126, 128]); });
   });
 
   grupo('Hiponatremia · objetivos, límites y sobrecorrección', () => {
@@ -254,8 +267,10 @@ export function definir(LIB, PWA) {
     prueba('Objetivo a 24 h 124–126', () => igual(ev().objetivos.h24, [124, 126]));
     prueba('Límites 126 a 24 h y 134 a 48 h', () => { const l = ev().limites; igual(l.h24, 126); igual(l.h48, 134); igual(l.sobrecorreccion, 126); });
     prueba('Aguda: sin límites ni objetivo a 24 h', () => { const r = ev({ aguda: true }); igual(r.limites, null); igual(r.objetivos.h24, null); });
-    prueba('Sobrecorrección 70 kg: SG 5 % 350 ml/h, total 700 ml, desmopresina si > 105 ml/h', () => igual(ev().sobrecorreccion, { sg5_mlh: 350, total_ml: 700, umbralDiuresis_mlh: 105 }));
-    prueba('Sobrecorrección 120 kg: SG 5 % con tope de 500 ml/h', () => igual(ev({ peso: '120' }).sobrecorreccion.sg5_mlh, 500));
+    prueba('Sobrecorrección 70 kg: SG 5 % 350 ml/h, total 700 ml, desmopresina si diuresis > 70 ml/h (1 ml/kg/h)', () => igual(ev().sobrecorreccion, { sg5_mlh: 350, total_ml: 700, umbralDiuresis_mlh: 70 }));
+    prueba('Sobrecorrección 120 kg: SG 5 % con tope de 500 ml/h; desmopresina si > 100 ml/h (gana el tope de 100)', () => { const s = ev({ peso: '120' }).sobrecorreccion; igual(s.sg5_mlh, 500); igual(s.total_ml, 1200); igual(s.umbralDiuresis_mlh, 100); });
+    prueba('Desmopresina con 100 kg: 1 ml/kg/h = 100 ml/h → umbral 100', () => igual(ev({ peso: '100' }).sobrecorreccion.umbralDiuresis_mlh, 100));
+    prueba('Desmopresina con 62,4 kg: 62,4 → 62 ml/h (redondeo)', () => igual(ev({ peso: '62,4' }).sobrecorreccion.umbralDiuresis_mlh, 62));
     prueba('Sin peso: sin cifras de sobrecorrección', () => igual(ev({ peso: '' }).sobrecorreccion, null));
     prueba('Hipovolemia 70 kg → fluido isotónico 70–88 ml/h', () => igual(ev({ sintomas: 0, volemia: 'hipo' }).fluidoIsotonico, [70, 88]));
     prueba('Euvolemia: sin fluido isotónico', () => igual(ev({ volemia: 'eu' }).fluidoIsotonico, null));
@@ -274,15 +289,44 @@ export function definir(LIB, PWA) {
   grupo('Hiponatremia · seguimiento tras el bolo', () => {
     const base = { na: '118', peso: '70', sintomas: 2, aguda: false, volemia: 'eu', riesgos: {}, bolos: 1 };
     const seg = (extra = {}) => evaluarNa({ ...base, ...extra }).seguimiento;
-    prueba('+3 con 1 bolo → repetir (dosis 2 de 3)', () => igual(seg({ naControl: '121' }), { estado: 'repetir', subida: 3, siguienteDosis: 2 }));
+    prueba('+3 con 1 bolo → repetir (dosis 2 de 3)', () => igual(seg({ naControl: '121' }), { estado: 'repetir', subida: 3, siguienteDosis: 2, alertaBajada: false, alertaSubidaExcesiva: false }));
     prueba('+3 con 3 bolos → máximo alcanzado', () => igual(seg({ naControl: '121', bolos: 3 }).estado, 'maximo'));
     prueba('+4 → objetivo alcanzado', () => igual(seg({ naControl: '122' }).estado, 'alcanzado'));
     prueba('+8 → alcanzado, todavía no sobrecorrección', () => igual(seg({ naControl: '126' }).estado, 'alcanzado'));
     prueba('+9 → sobrecorrección', () => igual(seg({ naControl: '127' }).estado, 'sobrecorreccion'));
     prueba('Alto riesgo, +7 → sobrecorrección (límite 6)', () => igual(seg({ naControl: '125', riesgos: { neo: true } }).estado, 'sobrecorreccion'));
     prueba('Aguda, +12 → alcanzado (sin límite en aguda)', () => igual(seg({ naControl: '130', aguda: true }).estado, 'alcanzado'));
-    prueba('Sin bolo indicado → sin seguimiento', () => igual(seg({ sintomas: 0, naControl: '121' }), null));
+    prueba('Sin bolo indicado (Na 128 sin síntomas) → sin seguimiento', () => igual(seg({ na: '128', sintomas: 0, naControl: '131' }), null));
     prueba('Sin sodio de control → sin seguimiento', () => igual(seg({ naControl: '' }), null));
+  });
+
+  grupo('Hiponatremia · textos y avisos del seguimiento', () => {
+    const base = { na: '118', peso: '70', sintomas: 2, aguda: true, volemia: 'eu', riesgos: {}, bolos: 1 };
+    const seg = (naControl, bolos = 1, extra = {}) => evaluarNa({ ...base, naControl, bolos, ...extra }).seguimiento;
+    prueba('Texto: subida 2 → «Subida de 2 mmol/L»', () => igual(textoVariacion(seg('120').subida), 'Subida de 2 mmol/L'));
+    prueba('Texto: bajada 3 → «Bajada de 3 mmol/L» y alerta de extracciones', () => { const s = seg('115'); igual(s.subida, -3); igual(textoVariacion(s.subida), 'Bajada de 3 mmol/L'); igual(s.alertaBajada, true); igual(s.alertaSubidaExcesiva, false); });
+    prueba('Texto: 0 → «Sin cambios (0 mmol/L)», sin alertas', () => { const s = seg('118'); igual(textoVariacion(s.subida), 'Sin cambios (0 mmol/L)'); igual(s.alertaBajada, false); igual(s.alertaSubidaExcesiva, false); });
+    prueba('Texto con decimales: 120,5 → «Subida de 2,5 mmol/L»', () => igual(textoVariacion(seg('120,5').subida), 'Subida de 2,5 mmol/L'));
+    prueba('Texto con decimales: 117,5 → «Bajada de 0,5 mmol/L» y alerta', () => { const s = seg('117,5'); igual(textoVariacion(s.subida), 'Bajada de 0,5 mmol/L'); igual(s.alertaBajada, true); });
+    prueba('Texto en mEq/L', () => igual(textoVariacion(-3, 'mEq/L'), 'Bajada de 3 mEq/L'));
+    prueba('Subida 6 con 1 bolo → sin aviso de subida excesiva', () => igual(seg('124', 1).alertaSubidaExcesiva, false));
+    prueba('Subida 6,1 con 1 bolo → aviso de subida excesiva', () => { const s = seg('124,1', 1); igual(s.subida, 6.1); igual(s.alertaSubidaExcesiva, true); });
+    prueba('Subida 12 con 2 bolos → sin aviso', () => igual(seg('130', 2).alertaSubidaExcesiva, false));
+    prueba('Subida 12,1 con 2 bolos → aviso', () => igual(seg('130,1', 2).alertaSubidaExcesiva, true));
+    const ALERTA = 'Atención: El sodio ha bajado tras el bolo. Comprueba que las extracciones son correctas (p. ej., que no se haya extraído del brazo por el que pasa el suero y que se use siempre el mismo método: gasometría o laboratorio) antes de tomar decisiones.';
+    const msgs = (naControl, bolos) => { const e = evaluarNa({ ...base, aguda: false, naControl, bolos }); return mensajesSeguimiento(e.seguimiento, e.limite24, e.bolo.volumen, 'mmol/L', bolos); };
+    prueba('118 → 115 con 1 bolo, 70 kg: primero la alerta, después «Si las extracciones han sido verificadas…» (dosis 2 de 3, 140 ml)', () => igual(msgs('115', 1), [
+      { tipo: 's', texto: ALERTA },
+      { tipo: 'w', texto: 'Bajada de 3 mmol/L (objetivo: subida de 4–6). Si las extracciones han sido verificadas, repetir bolo (dosis 2 de 3): 140 ml en 10 min.' }]));
+    prueba('118 → 115 con 2 bolos: alerta y después dosis 3 de 3', () => igual(msgs('115', 2), [
+      { tipo: 's', texto: ALERTA },
+      { tipo: 'w', texto: 'Bajada de 3 mmol/L (objetivo: subida de 4–6). Si las extracciones han sido verificadas, repetir bolo (dosis 3 de 3): 140 ml en 10 min.' }]));
+    prueba('118 → 115 con 3 bolos: alerta y máximo de dosis, sin propuesta de repetir', () => igual(msgs('115', 3), [
+      { tipo: 's', texto: ALERTA },
+      { tipo: 'w', texto: 'Bajada de 3 mmol/L con 3 dosis ya administradas: máximo alcanzado. Reevaluar.' }]));
+    prueba('118 → 120 con 1 bolo: texto de siempre, sin condicional ni alerta', () => igual(msgs('120', 1), [
+      { tipo: 'w', texto: 'Subida de 2 mmol/L (objetivo: subida de 4–6). Si no mejoran los síntomas, repetir bolo (dosis 2 de 3): 140 ml en 10 min.' }]));
+    prueba('Crónica, subida 9 con 1 bolo → sobrecorrección y también aviso de subida excesiva', () => { const s = seg('127', 1, { aguda: false }); igual(s.estado, 'sobrecorreccion'); igual(s.alertaSubidaExcesiva, true); });
   });
 
   grupo('Unidades de laboratorio (mmol/L · mEq/L)', () => {
@@ -294,39 +338,6 @@ export function definir(LIB, PWA) {
     prueba('El módulo da el mismo resultado en mmol/L y en mEq/L', () =>
       igual(evaluarNa({ ...base, unidad: 'mEq/L' }), evaluarNa({ ...base, unidad: 'mmol/L' })));
     prueba('Sin unidad se asume mmol/L', () => igual(evaluarNa(base), evaluarNa({ ...base, unidad: 'mmol/L' })));
-  });
-
-  grupo('Preparación del suero salino hipertónico al 3 %', () => {
-    const H = LIB.hipertonico, op = id => H.opciones.find(o => o.id === id);
-    prueba('Cloruro sódico 20 %: 2,1 / 0,191 = 10,99 → 11 ml', () => { const r = recetaHipertonico(op('nacl20'), H); cerca(r.exacto, 2.1 / 0.191); igual(r.ml, 11); });
-    prueba('Con 11 ml de NaCl 20 % sale un 3,00 %', () => cerca(recetaHipertonico(op('nacl20'), H).resultante_pct, 3.001, '', 1e-9));
-    prueba('NaCl 20 %: una ampolla entera y 1 ml de otra', () => { const r = recetaHipertonico(op('nacl20'), H); igual(r.envasesEnteros, 1); cerca(r.resto_ml, 1); });
-    prueba('Cloruro sódico 1 M (5,84 %): 2,1 / 0,0494 = 42,51 → 42,5 ml', () => { const r = recetaHipertonico(op('nacl1m'), H); cerca(r.exacto, 2.1 / 0.0494); igual(r.ml, 42.5); igual(r.envasesEnteros, 4); cerca(r.resto_ml, 2.5); });
-    prueba('Con 42,5 ml de NaCl 1 M sale un 3,00 % (± 0,01)', () => cerca(recetaHipertonico(op('nacl1m'), H).resultante_pct, 3, '', 0.01));
-    prueba('Comprobación: receta antigua de 250 ml con NaCl 20 % = 27,5 ml', () =>
-      igual(recetaHipertonico(op('nacl20'), { ...H, sueroBase: { concentracion_pct: 0.9, volumen_ml: 250 } }).ml, 27.5));
-    prueba('Un concentrado del 2 % no sirve para llegar al 3 %', () => igual(recetaHipertonico({ concentracion_pct: 2, envase_ml: 500 }, H), null));
-    prueba('Bolo de 70 ml → un envase', () => igual(envasesBolo(70, 100), { envases: 1, ultimo_ml: 70 }));
-    prueba('Bolo de 100 ml → un envase', () => igual(envasesBolo(100, 100), { envases: 1, ultimo_ml: 100 }));
-    prueba('Bolo de 140 ml → dos envases, 40 ml del segundo', () => igual(envasesBolo(140, 100), { envases: 2, ultimo_ml: 40 }));
-    prueba('Bolo de 150 ml → dos envases, 50 ml del segundo', () => igual(envasesBolo(150, 100), { envases: 2, ultimo_ml: 50 }));
-    prueba('Texto NaCl 20 %, bolo de 100 ml', () => igual(textoPreparacion(op('nacl20'), H, 100),
-      '(preparación: sacar 11 ml de un suero fisiológico de 100 ml y añadir 11 ml de cloruro sódico al 20 %: una ampolla de 10 ml y 1 ml de otra)'));
-    prueba('Texto NaCl 20 %, bolo de 140 ml (dos sueros)', () => igual(textoPreparacion(op('nacl20'), H, 140),
-      '(preparar dos sueros; en cada uno, sacar 11 ml de un suero fisiológico de 100 ml y añadir 11 ml de cloruro sódico al 20 %: una ampolla de 10 ml y 1 ml de otra. Pasar el primero entero y 40 ml del segundo)'));
-    prueba('Texto NaCl 1 M, bolo de 70 ml', () => igual(textoPreparacion(op('nacl1m'), H, 70),
-      '(preparación: sacar 42,5 ml de un suero fisiológico de 100 ml y añadir 42,5 ml de cloruro sódico al 5,84 %: cuatro ampollas de 10 ml y 2,5 ml de otra)'));
-    prueba('Texto preparado por farmacia, bolo de 100 ml', () => igual(textoPreparacion(op('farmacia'), H, 100),
-      '(usar un envase de suero salino al 3 % preparado por farmacia)'));
-    prueba('Texto preparado por farmacia, bolo de 150 ml', () => igual(textoPreparacion(op('farmacia'), H, 150),
-      '(usar dos envases de suero salino al 3 % preparados por farmacia: el primero entero y 50 ml del segundo)'));
-    prueba('Ninguna opción de la biblioteca supera 100 ml por envase preparado', () => {
-      for (const o of H.opciones) if (o.preparado && o.envase_ml > H.volumenMaximoEnvase_ml) throw new Fallo(o.nombre);
-      if (H.sueroBase.volumen_ml > H.volumenMaximoEnvase_ml) throw new Fallo('suero base');
-    });
-    prueba('Todas las opciones de la biblioteca dan un 3 % (± 0,02)', () => {
-      for (const o of H.opciones.filter(o => !o.preparado)) cerca(recetaHipertonico(o, H).resultante_pct, 3, `${o.nombre}: `, 0.02);
-    });
   });
 
   grupo('¿Qué está pasando aquí? (dosis de una perfusión ya puesta)', () => {

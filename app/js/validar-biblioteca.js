@@ -65,33 +65,5 @@ export function validarBiblioteca(lib) {
       for (let i = 1; i < tr.length - 1; i++) if (!(tr[i].hasta > tr[i - 1].hasta)) err.push(`${q}: los tramos de efecto deben ir en orden creciente.`);
     }
   }
-  // Opciones para preparar el suero salino hipertónico (obligatorias si existe el módulo de hiponatremia)
-  if (lib.farmacos.some(f => f.modulo === 'hiponatremia')) {
-    const H = lib.hipertonico;
-    if (!H) err.push('Falta la sección «hipertonico» que necesita el módulo de hiponatremia.');
-    else {
-      const base = H.sueroBase || {};
-      if (!pos(H.objetivo_pct) || !pos(base.concentracion_pct) || !pos(base.volumen_ml) || !pos(H.volumenMaximoEnvase_ml)) err.push('Hipertónico: faltan objetivo, suero base o volumen máximo de envase.');
-      else {
-        if (!(base.concentracion_pct < H.objetivo_pct)) err.push('Hipertónico: el suero base debe estar por debajo de la concentración objetivo.');
-        if (base.volumen_ml > H.volumenMaximoEnvase_ml) err.push('Hipertónico: el suero base supera el volumen máximo de envase permitido.');
-      }
-      if (!Array.isArray(H.opciones) || !H.opciones.length) err.push('Hipertónico: no hay opciones de preparación.');
-      const vistos = new Set();
-      for (const o of H.opciones || []) {
-        const q = `Hipertónico, «${o.nombre || o.id || '?'}»`;
-        if (!o.id || !o.nombre) err.push(`${q}: falta id o nombre.`);
-        if (vistos.has(o.id)) err.push(`${q}: id repetido.`);
-        vistos.add(o.id);
-        if (o.preparado) { if (!pos(o.envase_ml) || o.envase_ml > H.volumenMaximoEnvase_ml) err.push(`${q}: el envase preparado supera el volumen máximo permitido.`); continue; }
-        if (!pos(o.concentracion_pct) || !(o.concentracion_pct > H.objetivo_pct)) err.push(`${q}: la concentración debe superar la concentración objetivo.`);
-        if (!pos(o.envase_ml)) err.push(`${q}: volumen de envase no válido.`);
-        if (pos(o.concentracion_pct) && pos(base.volumen_ml) && o.concentracion_pct > H.objetivo_pct) {
-          const x = base.volumen_ml * (H.objetivo_pct - base.concentracion_pct) / (o.concentracion_pct - base.concentracion_pct);
-          if (!(x < base.volumen_ml)) err.push(`${q}: no cabe en el suero base.`);
-        }
-      }
-    }
-  }
   return err;
 }

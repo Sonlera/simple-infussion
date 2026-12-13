@@ -20,66 +20,52 @@ export function aMmolL(valor, unidad, valencia = 1) {
 /** Lee un texto en la unidad indicada y lo devuelve en mmol/L (NaN si no es válido). */
 const leerIon = (texto, unidad, valencia = 1) => aMmolL(num(texto), unidad || 'mmol/L', valencia);
 
-/* ---------- Preparación del suero salino hipertónico ---------- */
-
 /**
- * Receta para llegar a la concentración objetivo sustituyendo parte del suero base por concentrado:
- * se retiran x ml del suero base y se añaden x ml de concentrado.
- *   base·(V − x) + c·x = objetivo·V   →   x = V·(objetivo − base) / (c − base)
- * x se redondea a 0,5 ml (precisión práctica de una jeringa) y se devuelve la concentración resultante.
- * Cálculo propio (no procede de la guía): verificar con farmacia.
- * @returns null si el concentrado no supera la concentración objetivo
+ * Mensajes del seguimiento tras el bolo, en el orden en que se muestran. Texto plano (la interfaz lo escapa).
+ * Si el sodio baja, primero la alerta de verificar las extracciones y después la propuesta condicionada
+ * («Si las extracciones han sido verificadas, repetir bolo…»), decisión del autor (13/12/2026).
+ * @param F  e.seguimiento   @param limite24 e.limite24   @param volumenBolo ml o null   @param unidad 'mmol/L' | 'mEq/L'
+ * @returns [{ tipo: 'ok' | 'w' | 's', texto }]
  */
-export function recetaHipertonico(conc, H) {
-  const V = H.sueroBase.volumen_ml, b = H.sueroBase.concentracion_pct, o = H.objetivo_pct, c = conc.concentracion_pct;
-  if (!(c > o)) return null;
-  const exacto = V * (o - b) / (c - b);
-  const ml = Math.round(exacto * 2) / 2;
-  const resultante = (b * (V - ml) + c * ml) / V;
-  const enteros = Math.floor(ml / conc.envase_ml + 1e-9);
-  return { ml, exacto, resultante_pct: resultante, envasesEnteros: enteros, resto_ml: ml - enteros * conc.envase_ml };
-}
-
-/** Cuántos envases de suero hipertónico hacen falta para un bolo y cuánto se pasa del último. */
-export function envasesBolo(volumen, maxEnvase) {
-  const n = Math.ceil(volumen / maxEnvase - 1e-9);
-  return { envases: n, ultimo_ml: volumen - (n - 1) * maxEnvase };
-}
-
-const NUM = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
-const cuantas = (k, envase) => `${k === 1 ? 'una ampolla' : `${k <= 10 ? NUM[k] : k} ampollas`} de ${fmt(envase)} ml`;
-
-/** Texto de la nota de preparación (pie de la instrucción para enfermería). Texto plano. */
-export function textoPreparacion(opcion, H, volumenBolo) {
-  const maxE = H.volumenMaximoEnvase_ml;
-  const { envases, ultimo_ml } = envasesBolo(volumenBolo, maxE);
-  if (opcion.preparado) {
-    return envases === 1
-      ? `(usar un envase de suero salino al 3 % preparado por farmacia)`
-      : `(usar ${NUM[envases] || envases} envases de suero salino al 3 % preparados por farmacia: el primero entero y ${fmt(ultimo_ml)} ml del ${envases === 2 ? 'segundo' : 'último'})`;
-  }
-  const r = recetaHipertonico(opcion, H);
-  if (!r) return null;
-  const V = H.sueroBase.volumen_ml;
-  const amp = r.resto_ml < 1e-9 ? cuantas(r.envasesEnteros, opcion.envase_ml)
-    : r.envasesEnteros === 0 ? `${fmt(r.ml, 1)} ml de una ampolla de ${fmt(opcion.envase_ml)} ml`
-    : `${cuantas(r.envasesEnteros, opcion.envase_ml)} y ${fmt(r.resto_ml, 1)} ml de otra`;
-  const nombre = `cloruro sódico al ${fmt(opcion.concentracion_pct, 2)} %`;
-  const paso = `sacar ${fmt(r.ml, 1)} ml de un suero fisiológico de ${fmt(V)} ml y añadir ${fmt(r.ml, 1)} ml de ${nombre}: ${amp}`;
-  return envases === 1
-    ? `(preparación: ${paso})`
-    : `(preparar ${NUM[envases] || envases} sueros; en cada uno, ${paso}. Pasar el primero entero y ${fmt(ultimo_ml)} ml del ${envases === 2 ? 'segundo' : 'último'})`;
+export function mensajesSeguimiento(F, limite24, volumenBolo, unidad = 'mmol/L', bolos = 1) {
+  const vari = textoVariacion(F.subida, unidad);
+  const dosis = F.siguienteDosis ? `bolo (dosis ${F.siguienteDosis} de ${BOLO.maxDosis})${volumenBolo ? `: ${volumenBolo} ml en 10 min` : ''}` : '';
+  const m = [];
+  if (F.alertaBajada) m.push({ tipo: 's', texto: 'Atención: El sodio ha bajado tras el bolo. Comprueba que las extracciones son correctas (p. ej., que no se haya extraído del brazo por el que pasa el suero y que se use siempre el mismo método: gasometría o laboratorio) antes de tomar decisiones.' });
+  m.push({
+    sobrecorreccion: { tipo: 's', texto: `${vari}: supera el límite de +${limite24} en 24 h. Sobrecorrección: aplica el plan de sobrecorrección.` },
+    alcanzado: { tipo: 'ok', texto: `${vari}: objetivo inicial alcanzado. No repetir el bolo; si persisten los síntomas, buscar otras causas.` },
+    repetir: { tipo: 'w', texto: F.alertaBajada
+      ? `${vari} (objetivo: subida de 4–6). Si las extracciones han sido verificadas, repetir ${dosis}.`
+      : `${vari} (objetivo: subida de 4–6). Si no mejoran los síntomas, repetir ${dosis}.` },
+    maximo: { tipo: 'w', texto: `${vari} con ${BOLO.maxDosis} dosis ya administradas: máximo alcanzado. Reevaluar.` }
+  }[F.estado]);
+  if (F.alertaSubidaExcesiva) m.push({ tipo: 's', texto: `Atención: Subida mayor de la esperada para ${bolos} ${bolos === 1 ? 'bolo' : 'bolos'} (más de ${SUBIDA_MAX_POR_BOLO} ${unidad} por bolo). Comprueba que la primera y la segunda extracción son correctas antes de actuar.` });
+  return m;
 }
 
 export const NA_RANGO_VALIDO = [90, 180];   // fuera de aquí: valor imposible o error de escritura
 export const BOLO = { mlPorKg: 2, maximo_ml: 150, pesoDesconocido_ml: 100, minutos: 10, maxDosis: 3 };
-export const RIESGOS = ['mal', 'alc', 'neo', 'hk', 'hp'];
+export const RIESGOS = ['mal', 'alc', 'neo', 'hk', 'hp'];   // los síntomas graves no cuentan como alto riesgo (decisión del autor, 13/12/2026)
+export const DIURESIS_POLIURIA = { mlPorKgH: 1, maximo_mlh: 100 };
+/* Aviso de «subida mayor de la esperada» en el seguimiento: más de 6 mmol/L por cada bolo administrado.
+   Criterio del autor (13/12/2026); coincide con el techo del objetivo de 4–6 mmol/L.
+   Referencia orientativa (pendiente de verificar en el texto completo): Beck et al., Eur J Endocrinol 2025;192(6):754–62,
+   doi:10.1093/ejendo/lvaf115, citada por esperar ~2,5 mmol/L por bolo. */
+export const SUBIDA_MAX_POR_BOLO = 6;
+
+/** Texto de la variación del sodio, sin signo: «Subida de 2 mmol/L», «Bajada de 3 mmol/L» o «Sin cambios (0 mmol/L)». Texto plano. */
+export function textoVariacion(variacion, unidad = 'mmol/L') {
+  const v = Math.round(variacion * 10) / 10;
+  if (v === 0) return `Sin cambios (0 ${unidad})`;
+  return `${v > 0 ? 'Subida' : 'Bajada'} de ${fmt(Math.abs(v), 1)} ${unidad}`;
+}
 
 /**
  * @param e {
  *   na: texto, peso: texto, pesoDesconocido: bool,
  *   sintomas: 0 | 1 | 2  (ninguno-leves, moderados, graves),
- *   aguda: bool, descenso: bool (> 10 mmol/L en < 48 h),
+ *   aguda: bool,
  *   volemia: 'hipo' | 'eu' | 'hiper',
  *   riesgos: { mal, alc, neo, hk, hp: bool },
  *   naOrina, kOrina: texto (opcionales, solo euvolemia),
@@ -102,8 +88,11 @@ export function evaluarNa(e) {
   const altoRiesgo = na < 105 || RIESGOS.some(k => e.riesgos?.[k]);
   const limite24 = altoRiesgo ? 6 : 8;
 
-  // Bolo de NaCl 3 %: síntomas moderados o graves, o aguda con descenso > 10 mmol/L
-  const boloIndicado = sx >= 1 || (aguda && !!e.descenso);
+  // Bolo de NaCl 3 %. Criterio del autor (13/12/2026); la guía austriaca 2024 basa la indicación en los síntomas.
+  //   síntomas graves → siempre; Na < 125 → siempre, aunque no haya síntomas; Na 125–129 → con síntomas moderados o graves;
+  //   Na 130–134 → solo con síntomas graves.
+  const motivoBolo = sx === 2 ? 'graves' : gravedad === 'profunda' ? 'profunda' : gravedad === 'moderada' && sx === 1 ? 'moderadaSintomas' : null;
+  const boloIndicado = motivoBolo !== null;
   let bolo = null;
   if (boloIndicado) {
     const volumen = e.pesoDesconocido ? BOLO.pesoDesconocido_ml : (w ? Math.min(BOLO.maximo_ml, Math.round(BOLO.mlPorKg * w)) : null);
@@ -111,7 +100,8 @@ export function evaluarNa(e) {
       volumen,                                                   // null si falta el peso
       ritmo: volumen === null ? null : volumen * 60 / BOLO.minutos,  // ml/h para pasarlo en 10 min (cálculo propio)
       limitadoAlMaximo: !!w && BOLO.mlPorKg * w > BOLO.maximo_ml,
-      porPesoDesconocido: !!e.pesoDesconocido
+      porPesoDesconocido: !!e.pesoDesconocido,
+      motivo: motivoBolo                                         // 'graves' | 'profunda' | 'moderadaSintomas'
     };
   }
 
@@ -132,21 +122,26 @@ export function evaluarNa(e) {
     }
   }
 
+  // Desmopresina si hay poliuria: diuresis > 1 ml/kg/h o > 100 ml/h, lo que se alcance antes (umbral no validado externamente)
   const sobrecorreccion = w
-    ? { sg5_mlh: Math.min(500, Math.round(5 * w)), total_ml: Math.round(10 * w), umbralDiuresis_mlh: Math.round(1.5 * w) }
+    ? { sg5_mlh: Math.min(500, Math.round(5 * w)), total_ml: Math.round(10 * w), umbralDiuresis_mlh: Math.min(DIURESIS_POLIURIA.maximo_mlh, Math.round(DIURESIS_POLIURIA.mlPorKgH * w)) }
     : null;
 
   // Seguimiento tras el bolo
   let seguimiento = null;
   const ctl = leerIon(e.naControl, e.unidad);
   if (boloIndicado && !isNaN(ctl)) {
-    const subida = ctl - na, nb = +e.bolos;
+    const subida = Math.round((ctl - na) * 100) / 100, nb = +e.bolos;   // redondeo para evitar restos de coma flotante
     let estado;
     if (!aguda && subida > limite24) estado = 'sobrecorreccion';
     else if (subida >= 4) estado = 'alcanzado';
     else if (nb < BOLO.maxDosis) estado = 'repetir';
     else estado = 'maximo';
-    seguimiento = { estado, subida, siguienteDosis: estado === 'repetir' ? nb + 1 : null };
+    seguimiento = {
+      estado, subida, siguienteDosis: estado === 'repetir' ? nb + 1 : null,
+      alertaBajada: subida < 0,                                    // comprobar las extracciones
+      alertaSubidaExcesiva: subida > SUBIDA_MAX_POR_BOLO * nb      // > 6 por bolo, contado desde el Na inicial con todos los bolos
+    };
   }
 
   return {
